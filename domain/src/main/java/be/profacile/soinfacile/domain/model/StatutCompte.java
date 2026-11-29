@@ -1,4 +1,5 @@
 package be.profacile.soinfacile.domain.model;
-/** Exercice : compléter les valeurs indiquées dans docs/sprint-2.md. */
+
 public enum StatutCompte {
+    EN_ATTENTE, VALIDE, SUSPENDU, REFUSE
 }
