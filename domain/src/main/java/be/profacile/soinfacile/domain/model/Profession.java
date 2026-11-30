@@ -1,5 +1,24 @@
 package be.profacile.soinfacile.domain.model;
-/** Exercice : compléter selon docs/sprint-2.md et les diagrammes. */
+
+import jakarta.persistence.*;
+
+@Entity
+@Table(name = "profession")
 public class Profession {
-    // TODO : annotations JPA, champs, relations et accesseurs.
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = "libelle", nullable = false, length = 50, unique = true)
+    private String libelle;
+
+    public Profession() {
+    }
+
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
+
+    public String getLibelle() { return libelle; }
+    public void setLibelle(String libelle) { this.libelle = libelle; }
 }
