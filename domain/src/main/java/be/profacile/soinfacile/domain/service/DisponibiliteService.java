@@ -1,4 +1,12 @@
 package be.profacile.soinfacile.domain.service;
-/** Réservé au futur sprint services. */
-public class DisponibiliteService {
+
+import be.profacile.soinfacile.domain.model.Disponibilite;
+import java.util.List;
+import be.profacile.soinfacile.domain.service.command.PlageDisponibilite;
+
+/** Contrat métier. Voir docs/services-sprint-3.md et les scénarios UML. */
+public interface DisponibiliteService {
+
+    /** UC disponibilités / activité de validation des créneaux. */
+    List<Disponibilite> remplacerMesPlages(List<PlageDisponibilite> plages, String emailAuthentifie);
 }

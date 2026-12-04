@@ -1,4 +1,15 @@
 package be.profacile.soinfacile.domain.service;
-/** Réservé au futur sprint services. */
-public class TypeSoinService {
+
+import be.profacile.soinfacile.domain.model.TypeSoin;
+import java.util.List;
+import be.profacile.soinfacile.domain.service.command.CreationTypeSoin;
+
+/** Contrat métier. Voir docs/services-sprint-3.md et les scénarios UML. */
+public interface TypeSoinService {
+
+    /** UC consulter les types de soins. */
+    List<TypeSoin> rechercher();
+
+    /** UC gérer les soins / association professions autorisées. */
+    TypeSoin creer(CreationTypeSoin commande, String emailAuthentifie);
 }
