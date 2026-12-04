@@ -18,6 +18,7 @@ public class AdministrateurServiceImpl implements AdministrateurService {
         this.prestataires = prestataires;
     }
 
+    // Contrat de référence : AdministrateurServiceExerciceTest (-Pexercices-services).
     // UML : États compte EN_ATTENTE → VALIDE / validation manuelle.
     @Override
     @Transactional

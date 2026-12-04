@@ -1,8 +1,9 @@
 package be.profacile.soinfacile.domain.service.impl;
 
+import be.profacile.soinfacile.domain.model.Prescription;
+import be.profacile.soinfacile.domain.model.Patient;
 import be.profacile.soinfacile.domain.model.Prestation;
 import java.util.List;
-import be.profacile.soinfacile.domain.dto.request.CreationPrestationRequest;
 import be.profacile.soinfacile.domain.service.PrestationService;
 import be.profacile.soinfacile.domain.repository.PrestationRepository;
 import be.profacile.soinfacile.domain.repository.PatientRepository;
@@ -38,10 +39,12 @@ public class PrestationServiceImpl implements PrestationService {
         this.prescriptions = prescriptions;
     }
 
+    // Contrat de référence : PrestationServiceExerciceTest (-Pexercices-services).
     // UML : UC demande / activité éligibilité et prescription / état DEMANDEE.
     @Override
     @Transactional
-    public Prestation demander(CreationPrestationRequest request, String emailAuthentifie) {
+    public Prestation demander(Prestation donnees, Long prestataireId, Long typeSoinId, Prescription prescription, String emailAuthentifie) {
+        // TODO : donnees vient du mapper REST ; vérifier ses champs métier. Les relations sont chargées via les identifiants séparés, jamais acceptées aveuglément.
         // TODO 1. Relire le scénario nominal, ses alternatives et la garde du diagramme d’états ; écrire les tests succès/refus de ce parcours.
         // TODO 2. Résoudre patient connecté ; charger prestataire et type de soin, jamais de patient libre dans le JSON.
         // TODO 3. Exiger dateHeure future et prestataire VALIDE ; contrôler profession autorisée pour le soin et zone du patient couverte.
@@ -53,6 +56,7 @@ public class PrestationServiceImpl implements PrestationService {
         throw new UnsupportedOperationException("PrestationService.demander à implémenter");
     }
 
+    // Contrat de référence : PrestationServiceExerciceTest (-Pexercices-services).
     // UML : UC suivi patient/prestataire / périmètres distincts.
     @Override
     public List<Prestation> rechercherAccessibles(String emailAuthentifie) {
@@ -63,6 +67,7 @@ public class PrestationServiceImpl implements PrestationService {
         throw new UnsupportedOperationException("PrestationService.rechercherAccessibles à implémenter");
     }
 
+    // Contrat de référence : PrestationServiceExerciceTest (-Pexercices-services).
     // UML : États DEMANDEE → ACCEPTEE / décision du destinataire.
     @Override
     @Transactional
@@ -76,6 +81,7 @@ public class PrestationServiceImpl implements PrestationService {
         throw new UnsupportedOperationException("PrestationService.accepter à implémenter");
     }
 
+    // Contrat de référence : PrestationServiceExerciceTest (-Pexercices-services).
     // UML : États DEMANDEE → REFUSEE / acteur prestataire affecté.
     @Override
     @Transactional
@@ -87,6 +93,7 @@ public class PrestationServiceImpl implements PrestationService {
         throw new UnsupportedOperationException("PrestationService.refuser à implémenter");
     }
 
+    // Contrat de référence : PrestationServiceExerciceTest (-Pexercices-services).
     // UML : États DEMANDEE/ACCEPTEE → ANNULEE / garde moins de 24h.
     @Override
     @Transactional
@@ -99,6 +106,7 @@ public class PrestationServiceImpl implements PrestationService {
         throw new UnsupportedOperationException("PrestationService.annuler à implémenter");
     }
 
+    // Contrat de référence : PrestationServiceExerciceTest (-Pexercices-services).
     // UML : États ACCEPTEE → REALISEE / garde note de passage.
     @Override
     @Transactional

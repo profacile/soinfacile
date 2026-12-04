@@ -1,8 +1,8 @@
-package be.profacile.soinfacile.domain.dto.request;
+package be.profacile.soinfacile.rest.dto.request;
 
 import be.profacile.soinfacile.domain.model.JourSemaine;
 import java.time.LocalTime;
 
-/** DTO d’entrée partagé par le contrôleur REST et le service. */
+/** DTO HTTP d’entrée ; le mapper REST ne copie que les champs autorisés. */
 public record PlageDisponibiliteRequest(JourSemaine jour, LocalTime heureDebut, LocalTime heureFin) {
 }

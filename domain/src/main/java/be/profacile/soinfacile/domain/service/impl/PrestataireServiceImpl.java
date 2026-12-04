@@ -27,6 +27,7 @@ public class PrestataireServiceImpl implements PrestataireService {
         this.prestations = prestations;
     }
 
+    // Contrat de référence : PrestataireServiceExerciceTest (-Pexercices-services).
     // UML : UC rechercher un prestataire / soin et zone.
     @Override
     public List<Prestataire> rechercher(Long typeSoinId, String codePostal, int page, int taille) {
@@ -38,6 +39,7 @@ public class PrestataireServiceImpl implements PrestataireService {
         throw new UnsupportedOperationException("PrestataireService.rechercher à implémenter");
     }
 
+    // Contrat de référence : PrestataireServiceExerciceTest (-Pexercices-services).
     // UML : UC planning du prestataire / périmètre propriétaire.
     @Override
     public List<Prestation> consulterMonPlanning(LocalDate debut, LocalDate fin, String emailAuthentifie) {

@@ -19,6 +19,7 @@ public class ProfessionServiceImpl implements ProfessionService {
         this.administrateurs = administrateurs;
     }
 
+    // Contrat de référence : ProfessionServiceExerciceTest (-Pexercices-services).
     // UML : UC consulter le référentiel professionnel.
     @Override
     public List<Profession> rechercher() {
@@ -28,6 +29,7 @@ public class ProfessionServiceImpl implements ProfessionService {
         throw new UnsupportedOperationException("ProfessionService.rechercher à implémenter");
     }
 
+    // Contrat de référence : ProfessionServiceExerciceTest (-Pexercices-services).
     // UML : UC administration du référentiel / unicité.
     @Override
     @Transactional
