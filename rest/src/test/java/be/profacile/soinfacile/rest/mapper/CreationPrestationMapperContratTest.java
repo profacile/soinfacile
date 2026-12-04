@@ -9,6 +9,7 @@ class CreationPrestationMapperContratTest {
     void leMappingConserveLaSaisieSansCreerIdentiteNiDroits() {
         var request = new CreationPrestationRequest(10L, 10L, java.time.LocalDateTime.now().plusDays(3), "Exemple", new CreationPrescriptionFictiveRequest("Exemple", "fictif://stockage-protege"));
         var entity = new CreationPrestationMapper().toEntity(request);
+        assertEquals(request.remarques(), entity.getRemarques());
         assertNull(entity.getId(), "L’identifiant appartient à la persistance, pas au JSON");
         assertEquals(request.dateHeure(), entity.getDateHeure());
         assertNull(entity.getStatut(), "statut est fixé ou chargé par le service");

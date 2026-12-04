@@ -9,6 +9,11 @@ class ModificationPatientMapperContratTest {
     void leMappingConserveLaSaisieSansCreerIdentiteNiDroits() {
         var request = new ModificationPatientRequest("Exemple", "Exemple", "Exemple", "1000", "Exemple", "Exemple");
         var entity = new ModificationPatientMapper().toEntity(request);
+        assertEquals(request.prenom(), entity.getPrenom());
+        assertEquals(request.adresseSoins(), entity.getAdresseSoins());
+        assertEquals(request.codePostal(), entity.getCodePostal());
+        assertEquals(request.personneContact(), entity.getPersonneContact());
+        assertEquals(request.telephone(), entity.getTelephone());
         assertNull(entity.getId(), "L’identifiant appartient à la persistance, pas au JSON");
         assertEquals(request.nom(), entity.getNom());
         assertNull(entity.getMotDePasse(), "motDePasse est fixé ou chargé par le service");
