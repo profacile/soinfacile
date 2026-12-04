@@ -1,7 +1,7 @@
 package be.profacile.soinfacile.domain.service;
 
 import be.profacile.soinfacile.domain.model.Patient;
-import be.profacile.soinfacile.domain.service.command.ModificationPatient;
+import be.profacile.soinfacile.domain.dto.request.ModificationPatientRequest;
 
 /** Contrat métier. Voir docs/services-sprint-3.md et les scénarios UML. */
 public interface PatientService {
@@ -10,5 +10,5 @@ public interface PatientService {
     Patient consulterMonProfil(String emailAuthentifie);
 
     /** Activité mise à jour des coordonnées / PATCH. */
-    Patient modifierMonProfil(ModificationPatient commande, String emailAuthentifie);
+    Patient modifierMonProfil(ModificationPatientRequest request, String emailAuthentifie);
 }

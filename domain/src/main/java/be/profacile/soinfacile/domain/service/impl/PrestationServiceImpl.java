@@ -2,7 +2,7 @@ package be.profacile.soinfacile.domain.service.impl;
 
 import be.profacile.soinfacile.domain.model.Prestation;
 import java.util.List;
-import be.profacile.soinfacile.domain.service.command.CreationPrestation;
+import be.profacile.soinfacile.domain.dto.request.CreationPrestationRequest;
 import be.profacile.soinfacile.domain.service.PrestationService;
 import be.profacile.soinfacile.domain.repository.PrestationRepository;
 import be.profacile.soinfacile.domain.repository.PatientRepository;
@@ -41,7 +41,7 @@ public class PrestationServiceImpl implements PrestationService {
     // UML : UC demande / activité éligibilité et prescription / état DEMANDEE.
     @Override
     @Transactional
-    public Prestation demander(CreationPrestation commande, String emailAuthentifie) {
+    public Prestation demander(CreationPrestationRequest request, String emailAuthentifie) {
         // TODO 1. Relire le scénario nominal, ses alternatives et la garde du diagramme d’états ; écrire les tests succès/refus de ce parcours.
         // TODO 2. Résoudre patient connecté ; charger prestataire et type de soin, jamais de patient libre dans le JSON.
         // TODO 3. Exiger dateHeure future et prestataire VALIDE ; contrôler profession autorisée pour le soin et zone du patient couverte.
