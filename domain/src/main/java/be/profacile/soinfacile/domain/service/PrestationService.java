@@ -1,14 +1,14 @@
 package be.profacile.soinfacile.domain.service;
 
+import be.profacile.soinfacile.domain.model.Prescription;
 import be.profacile.soinfacile.domain.model.Prestation;
 import java.util.List;
-import be.profacile.soinfacile.domain.dto.request.CreationPrestationRequest;
 
 /** Contrat métier. Voir docs/services-sprint-3.md et les scénarios UML. */
 public interface PrestationService {
 
     /** UC demande / activité éligibilité et prescription / état DEMANDEE. */
-    Prestation demander(CreationPrestationRequest request, String emailAuthentifie);
+    Prestation demander(Prestation donnees, Long prestataireId, Long typeSoinId, Prescription prescription, String emailAuthentifie);
 
     /** UC suivi patient/prestataire / périmètres distincts. */
     List<Prestation> rechercherAccessibles(String emailAuthentifie);

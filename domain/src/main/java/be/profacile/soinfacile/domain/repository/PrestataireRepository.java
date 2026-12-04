@@ -7,4 +7,5 @@ import java.util.List;
 
 public interface PrestataireRepository extends JpaRepository<Prestataire, Long> {
     List<Prestataire> findByStatutCompte(StatutCompte value);
+    java.util.Optional<Prestataire> findByEmail(String email);
 }

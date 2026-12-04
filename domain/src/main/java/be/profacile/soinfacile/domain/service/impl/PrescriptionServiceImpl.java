@@ -24,6 +24,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
         this.prestataires = prestataires;
     }
 
+    // Contrat de référence : PrescriptionServiceExerciceTest (-Pexercices-services).
     // UML : Extension joindre prescription / confidentialité patient et prestataire affecté.
     @Override
     public Prescription consulterMetadonnees(Long prestationId, String emailAuthentifie) {

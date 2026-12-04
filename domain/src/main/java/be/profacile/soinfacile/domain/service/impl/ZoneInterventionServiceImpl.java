@@ -19,6 +19,7 @@ public class ZoneInterventionServiceImpl implements ZoneInterventionService {
         this.prestataires = prestataires;
     }
 
+    // Contrat de référence : ZoneInterventionServiceExerciceTest (-Pexercices-services).
     // UML : Association couvrir / périmètre du prestataire.
     @Override
     public List<ZoneIntervention> rechercherMesZones(String emailAuthentifie) {
@@ -28,6 +29,7 @@ public class ZoneInterventionServiceImpl implements ZoneInterventionService {
         throw new UnsupportedOperationException("ZoneInterventionService.rechercherMesZones à implémenter");
     }
 
+    // Contrat de référence : ZoneInterventionServiceExerciceTest (-Pexercices-services).
     // UML : UC gérer son périmètre / relation prestataire.
     @Override
     @Transactional

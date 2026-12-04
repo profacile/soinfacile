@@ -1,6 +1,6 @@
-package be.profacile.soinfacile.domain.dto.request;
+package be.profacile.soinfacile.rest.dto.request;
 
 
-/** DTO d’entrée partagé par le contrôleur REST et le service. */
+/** DTO HTTP d’entrée ; le mapper REST ne copie que les champs autorisés. */
 public record ModificationPatientRequest(String nom, String prenom, String adresseSoins, String codePostal, String personneContact, String telephone) {
 }
