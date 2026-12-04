@@ -24,3 +24,7 @@ Les deux workflows séparent la validation technique des exercices.
 main et develop ont la même base initiale. Créer une branche de ticket puis une PR vers develop.
 CODEOWNERS réserve les tests/configurations à la revue du responsable ; protections bloquantes
 à configurer séparément selon les capacités du compte. Invitations GitHub traitées séparément.
+
+## Services du sprint 3
+
+Voir le [guide des interfaces et TODO liés à l’UML](docs/services-sprint-3.md). Les méthodes métier restent à compléter dans `domain.service.impl` ; les contrats sont dans `domain.service`.

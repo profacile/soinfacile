@@ -1,5 +1,45 @@
 package be.profacile.soinfacile.domain.model;
-/** Exercice : compléter selon docs/sprint-2.md et les diagrammes. */
-public class Utilisateur {
-    // TODO : annotations JPA, champs, relations et accesseurs.
+
+import jakarta.persistence.*;
+
+/** Mapping du contrat UML : voir docs/sprint-2.md. */
+@Entity
+@Table(name = "utilisateur")
+@Inheritance(strategy = InheritanceType.JOINED)
+public abstract class Utilisateur {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = "email", nullable = false, length = 150, unique = true)
+    private String email;
+
+    @Column(name = "mot_de_passe_hash", nullable = false, length = 255)
+    private String motDePasse;
+
+    @Column(name = "telephone", nullable = true, length = 20)
+    private String telephone;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "role", nullable = false, length = 20)
+    private RoleUtilisateur role;
+
+    public Utilisateur() {
+    }
+
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
+
+    public String getEmail() { return email; }
+    public void setEmail(String email) { this.email = email; }
+
+    public String getMotDePasse() { return motDePasse; }
+    public void setMotDePasse(String motDePasse) { this.motDePasse = motDePasse; }
+
+    public String getTelephone() { return telephone; }
+    public void setTelephone(String telephone) { this.telephone = telephone; }
+
+    public RoleUtilisateur getRole() { return role; }
+    public void setRole(RoleUtilisateur role) { this.role = role; }
 }

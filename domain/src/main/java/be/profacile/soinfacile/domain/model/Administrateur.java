@@ -1,5 +1,15 @@
 package be.profacile.soinfacile.domain.model;
-/** Exercice : compléter selon docs/sprint-2.md et les diagrammes. */
-public class Administrateur {
-    // TODO : annotations JPA, champs, relations et accesseurs.
+
+import jakarta.persistence.*;
+
+/** Mapping du contrat UML : voir docs/sprint-2.md. */
+@Entity
+@Table(name = "administrateur")
+@PrimaryKeyJoinColumn(name = "utilisateur_id")
+public class Administrateur extends Utilisateur {
+
+
+    public Administrateur() {
+    }
+
 }
