@@ -74,8 +74,10 @@ Pour les opérations concurrentes, tester la base et la stratégie de verrouilla
 
 Le bootstrap déclare désormais Spring Data JPA et une base H2 de démonstration en mémoire, afin d’injecter les repositories dans les services. Le schéma est recréé et supprimé ; ce profil n’est pas un déploiement PostgreSQL ou un socle JWT. Il nécessite que les entités/repositories du sprint 2 soient intégrés.
 
-## Vérification de cette préparation
+## Vérification après finalisation JPA
 
-La compilation initiale était bloquée : la classe `Prestataire` était dans `StatutPrestation.java`. Son code existant a été déplacé sans changement dans `Prestataire.java`, et l’énumération du contrat a été rétablie dans le bon fichier.
+`mvnw.cmd clean verify` : **24 tests réussis**, aucun échec et aucun test désactivé. Les entités, repositories, relations et le démarrage Spring sont validés sur H2. Tickets : PFD-67, PFD-68, PFD-69 et PFD-70.
 
-Compilation et assemblage de tous les modules réussis (`mvnw.cmd -DskipTests package`). La suite complète a aussi été exécutée : **19 échecs sur 23 tests JPA**, liés au modèle encore incomplet (dont Utilisateur, Patient et Administrateur). Les tests n’ont pas été désactivés dans le dépôt. Intégrer les contributions du sprint 2 puis relancer `clean verify` ; les services préparés ici restent volontairement incomplets.
+Racine Utilisateur avec héritage JOINED, Patient, Administrateur, Prestation, Prescription et repositories complétés. Le travail de Loïc est conservé ; son héritage reçoit désormais l’identifiant commun.
+
+La base JPA est prête pour les exercices de services et REST. Les méthodes métier contenant des TODO restent volontairement à compléter. Cette validation ne vaut pas recette des futurs endpoints ni validation PostgreSQL de production.
