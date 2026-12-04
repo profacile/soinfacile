@@ -2,7 +2,7 @@ package be.profacile.soinfacile.domain.service.impl;
 
 import be.profacile.soinfacile.domain.model.Disponibilite;
 import java.util.List;
-import be.profacile.soinfacile.domain.service.command.PlageDisponibilite;
+import be.profacile.soinfacile.domain.dto.request.PlageDisponibiliteRequest;
 import be.profacile.soinfacile.domain.service.DisponibiliteService;
 import be.profacile.soinfacile.domain.repository.DisponibiliteRepository;
 import be.profacile.soinfacile.domain.repository.PrestataireRepository;
@@ -26,7 +26,7 @@ public class DisponibiliteServiceImpl implements DisponibiliteService {
     // UML : UC disponibilités / activité de validation des créneaux.
     @Override
     @Transactional
-    public List<Disponibilite> remplacerMesPlages(List<PlageDisponibilite> plages, String emailAuthentifie) {
+    public List<Disponibilite> remplacerMesPlages(List<PlageDisponibiliteRequest> plages, String emailAuthentifie) {
         // TODO 1. Relire le scénario nominal, ses alternatives et la garde du diagramme d’états ; écrire les tests succès/refus de ce parcours.
         // TODO 2. Résoudre prestataire connecté ; liste nulle invalide, liste vide retire ses plages uniquement.
         // TODO 3. Valider jour renseigné, heureDebut < heureFin et absence de chevauchement des plages du même jour.
