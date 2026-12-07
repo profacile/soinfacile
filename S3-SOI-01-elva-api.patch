@@ -1,0 +1,1003 @@
+From 61bcac82c8728c2b1456b9ff67bfddf3ed113332 Mon Sep 17 00:00:00 2001
+From: Elva-Ruphel <129950101+Elva-Ruphel@users.noreply.github.com>
+Date: Mon, 7 Dec 2026 03:48:03 +0000
+Subject: [PATCH] S3-SOI-01 API profil patient GET/PATCH /api/patients/me
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Service PatientServiceImpl (identité JWT, rôle PATIENT, validation avant mutation,
+PATCH conservant les champs absents), DTO PatientResponse, PatientMapper,
+PatientController, gestion centralisée des erreurs, tests unitaires et HTTP
+(JWT signature/expiration/issuer/audience), exemples de requêtes.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0194PUpkJSZcQ4MvJHa9cxar
+---
+ docs/api-profil-patient.md                    |  23 ++
+ docs/exemples/profil-patient.http             |  30 +++
+ .../service/impl/PatientServiceImpl.java      |  99 ++++++--
+ .../domain/service/PatientServiceTest.java    | 148 +++++++++++
+ rest/pom.xml                                  |   5 +
+ .../rest/controller/PatientController.java    |  45 ++++
+ .../request/ModificationPatientRequest.java   |  16 +-
+ .../rest/dto/response/PatientResponse.java    |  13 +
+ .../rest/dto/response/package-info.java       |   2 +-
+ .../rest/erreur/GestionnaireErreursRest.java  |  57 +++++
+ .../soinfacile/rest/mapper/PatientMapper.java |  24 ++
+ .../soinfacile/rest/RestTestApplication.java  |   8 +
+ .../controller/PatientControllerHttpTest.java | 231 ++++++++++++++++++
+ .../rest/mapper/PatientMapperTest.java        |  41 ++++
+ .../rest/support/SecuriteJwtTest.java         |  91 +++++++
+ 15 files changed, 815 insertions(+), 18 deletions(-)
+ create mode 100644 docs/api-profil-patient.md
+ create mode 100644 docs/exemples/profil-patient.http
+ create mode 100644 domain/src/test/java/be/profacile/soinfacile/domain/service/PatientServiceTest.java
+ create mode 100644 rest/src/main/java/be/profacile/soinfacile/rest/controller/PatientController.java
+ create mode 100644 rest/src/main/java/be/profacile/soinfacile/rest/dto/response/PatientResponse.java
+ create mode 100644 rest/src/main/java/be/profacile/soinfacile/rest/erreur/GestionnaireErreursRest.java
+ create mode 100644 rest/src/main/java/be/profacile/soinfacile/rest/mapper/PatientMapper.java
+ create mode 100644 rest/src/test/java/be/profacile/soinfacile/rest/RestTestApplication.java
+ create mode 100644 rest/src/test/java/be/profacile/soinfacile/rest/controller/PatientControllerHttpTest.java
+ create mode 100644 rest/src/test/java/be/profacile/soinfacile/rest/mapper/PatientMapperTest.java
+ create mode 100644 rest/src/test/java/be/profacile/soinfacile/rest/support/SecuriteJwtTest.java
+
+diff --git a/docs/api-profil-patient.md b/docs/api-profil-patient.md
+new file mode 100644
+index 0000000..8307934
+--- /dev/null
++++ b/docs/api-profil-patient.md
+@@ -0,0 +1,23 @@
++# API profil patient — S3-SOI-01
++
++| Méthode | URL | Rôle | Réponses |
++|---|---|---|---|
++| GET | `/api/patients/me` | PATIENT | 200, 401, 403 |
++| PATCH | `/api/patients/me` | PATIENT | 200, 400, 401, 403 |
++
++Chaîne : `ModificationPatientRequest` → `ModificationPatientMapper` → `PatientService` → `PatientRepository` → `PatientMapper` → `PatientResponse`.
++
++- **Identité** : uniquement le principal JWT (`Authentication.getName()`, claim `sub` = email). Aucun id ni email n’est lu dans l’URL ou le corps : un patient A ne peut pas cibler le profil B.
++- **Rôle** : contrôlé par `@PreAuthorize("hasRole('PATIENT')")` sur le contrôleur, puis par le service (compte trouvé dans `patient` et rôle `PATIENT`), sinon 403.
++- **PATCH** : champ absent = inchangé ; champ facultatif (`personneContact`, `telephone`) vide = effacé. `id`, `email`, `role` et `motDePasse` du corps sont ignorés.
++- **Validation** : Bean Validation sur le DTO (400 avec la liste des champs, sans renvoyer les valeurs) et revalidation dans le service avant toute mutation (noms ≤ 80 non vides, adresse ≤ 255, code postal 4 chiffres, contact ≤ 150, téléphone ≤ 20 au format `+32 470 00 00 00`).
++- **Réponse** : `PatientResponse` sans hash de mot de passe ni rôle ; erreurs centralisées dans `GestionnaireErreursRest` (ProblemDetail).
++
++## Attendu du ticket socle (bootstrap)
++
++Le module rest n’active pas la sécurité HTTP en production. Le socle doit fournir :
++`spring.main.web-application-type=servlet`, un `SecurityFilterChain` resource server JWT avec `@EnableMethodSecurity`,
++un `JwtDecoder` qui vérifie signature, expiration, `iss` et `aud`, et la conversion du claim `role` en `ROLE_*`.
++`rest/src/test/.../support/SecuriteJwtTest` montre la configuration attendue (clé générée à chaque test, aucun secret versionné).
++
++Exemples de requêtes : [exemples/profil-patient.http](exemples/profil-patient.http).
+diff --git a/docs/exemples/profil-patient.http b/docs/exemples/profil-patient.http
+new file mode 100644
+index 0000000..56e52fe
+--- /dev/null
++++ b/docs/exemples/profil-patient.http
+@@ -0,0 +1,30 @@
++### S3-SOI-01 — Profil patient (données fictives uniquement)
++# Jeton : JWT émis par le socle (sub = email du compte, role = ["PATIENT"], iss/aud du socle).
++# Reproductible sans serveur : sh mvnw -pl rest -am test -Dtest=PatientControllerHttpTest -Dsurefire.failIfNoSpecifiedTests=false
++@base = http://localhost:8080
++@jeton = <JWT PATIENT fictif délivré par le socle>
++
++### Succès : 200, profil du compte du jeton, sans hash ni rôle
++GET {{base}}/api/patients/me
++Authorization: Bearer {{jeton}}
++
++### Succès : 200, seuls les champs présents changent
++PATCH {{base}}/api/patients/me
++Authorization: Bearer {{jeton}}
++Content-Type: application/json
++
++{"codePostal": "4000", "telephone": "+32 470 00 00 00"}
++
++### Entrée invalide : 400 + ProblemDetail {"champs": {"codePostal": "..."}}
++PATCH {{base}}/api/patients/me
++Authorization: Bearer {{jeton}}
++Content-Type: application/json
++
++{"codePostal": "12A"}
++
++### Jeton absent : 401
++GET {{base}}/api/patients/me
++
++### Rôle PRESTATAIRE/ADMINISTRATEUR : 403 (refus métier, aucune écriture)
++GET {{base}}/api/patients/me
++Authorization: Bearer <JWT PRESTATAIRE fictif>
+diff --git a/domain/src/main/java/be/profacile/soinfacile/domain/service/impl/PatientServiceImpl.java b/domain/src/main/java/be/profacile/soinfacile/domain/service/impl/PatientServiceImpl.java
+index 326297d..12b70c1 100644
+--- a/domain/src/main/java/be/profacile/soinfacile/domain/service/impl/PatientServiceImpl.java
++++ b/domain/src/main/java/be/profacile/soinfacile/domain/service/impl/PatientServiceImpl.java
+@@ -1,14 +1,29 @@
+ package be.profacile.soinfacile.domain.service.impl;
+ 
++import be.profacile.soinfacile.domain.exception.AccesInterditException;
+ import be.profacile.soinfacile.domain.model.Patient;
+-import be.profacile.soinfacile.domain.service.PatientService;
++import be.profacile.soinfacile.domain.model.RoleUtilisateur;
+ import be.profacile.soinfacile.domain.repository.PatientRepository;
++import be.profacile.soinfacile.domain.service.PatientService;
++import java.util.regex.Pattern;
+ import org.springframework.transaction.annotation.Transactional;
+ 
+-/** Exercice : remplacer les TODO par le comportement des scénarios UML. */
++/**
++ * UC profil patient : consultation et mise à jour des coordonnées du compte connecté.
++ * L'identité vient exclusivement du principal (email du JWT) : aucun identifiant de patient
++ * n'est accepté en entrée, donc un patient A ne peut ni lire ni modifier le profil d'un patient B.
++ */
+ @org.springframework.stereotype.Service
+ @Transactional(readOnly = true)
+ public class PatientServiceImpl implements PatientService {
++
++    static final int LONGUEUR_NOM = 80;
++    static final int LONGUEUR_ADRESSE = 255;
++    static final int LONGUEUR_CONTACT = 150;
++    static final int LONGUEUR_TELEPHONE = 20;
++    private static final Pattern CODE_POSTAL = Pattern.compile("\\d{4}");
++    private static final Pattern TELEPHONE = Pattern.compile("\\+?[0-9][0-9 ./-]*");
++
+     private final PatientRepository patients;
+ 
+     public PatientServiceImpl(PatientRepository patients) {
+@@ -16,26 +31,80 @@ public class PatientServiceImpl implements PatientService {
+     }
+ 
+     // Contrat de référence : PatientServiceExerciceTest (-Pexercices-services).
+-    // UML : UC profil patient / accès aux seules données personnelles.
+     @Override
+     public Patient consulterMonProfil(String emailAuthentifie) {
+-        // TODO 1. Relire le scénario nominal, ses alternatives et la garde du diagramme d’états ; écrire les tests succès/refus de ce parcours.
+-        // TODO 2. Résoudre patients.findByEmail(emailAuthentifie) à partir du principal ; refuser tout autre rôle.
+-        // TODO 3. Retourner uniquement son profil au mapper ; aucun hash de mot de passe ni donnée d’autrui.
+-        throw new UnsupportedOperationException("PatientService.consulterMonProfil à implémenter");
++        if (emailAuthentifie == null || emailAuthentifie.isBlank()) {
++            throw new AccesInterditException("Compte patient requis");
++        }
++        Patient patient = patients.findByEmail(emailAuthentifie)
++                .orElseThrow(() -> new AccesInterditException("Compte patient requis"));
++        if (patient.getRole() != RoleUtilisateur.PATIENT) {
++            throw new AccesInterditException("Compte patient requis");
++        }
++        return patient;
+     }
+ 
+     // Contrat de référence : PatientServiceExerciceTest (-Pexercices-services).
+-    // UML : Activité mise à jour des coordonnées / PATCH.
++    // PATCH : null = champ inchangé ; id, email, rôle et hash ne sont jamais copiés depuis donnees.
+     @Override
+     @Transactional
+     public Patient modifierMonProfil(Patient donnees, String emailAuthentifie) {
+-        // TODO : donnees vient du mapper REST ; vérifier ses champs métier. Les relations sont chargées via les identifiants séparés, jamais acceptées aveuglément.
+-        // TODO 1. Relire le scénario nominal, ses alternatives et la garde du diagramme d’états ; écrire les tests succès/refus de ce parcours.
+-        // TODO 2. Réutiliser consulterMonProfil ; valider donnees non nulle.
+-        // TODO 3. Pour les champs non nuls : noms non blancs (80), adresseSoins (255), code postal de 4 chiffres, contact (150), téléphone (20).
+-        // TODO 4. Null conserve les valeurs ; ne pas modifier id, rôle, email ou hash via cette donnees.
+-        // TODO 5. Valider avant mutation puis sauvegarder ; tester qu’un patient A ne peut pas modifier B.
+-        throw new UnsupportedOperationException("PatientService.modifierMonProfil à implémenter");
++        Patient patient = consulterMonProfil(emailAuthentifie);
++        if (donnees == null) {
++            throw new IllegalArgumentException("Données de modification requises");
++        }
++
++        // 1. Valider toute la saisie avant la moindre mutation.
++        String nom = texteRequis(donnees.getNom(), "nom", LONGUEUR_NOM);
++        String prenom = texteRequis(donnees.getPrenom(), "prenom", LONGUEUR_NOM);
++        String adresse = texteRequis(donnees.getAdresseSoins(), "adresseSoins", LONGUEUR_ADRESSE);
++        String codePostal = codePostal(donnees.getCodePostal());
++        String contact = texteFacultatif(donnees.getPersonneContact(), "personneContact", LONGUEUR_CONTACT);
++        String telephone = telephone(donnees.getTelephone());
++
++        // 2. Copier uniquement les champs autorisés et présents.
++        if (nom != null) patient.setNom(nom);
++        if (prenom != null) patient.setPrenom(prenom);
++        if (adresse != null) patient.setAdresseSoins(adresse);
++        if (codePostal != null) patient.setCodePostal(codePostal);
++        if (donnees.getPersonneContact() != null) patient.setPersonneContact(contact);
++        if (donnees.getTelephone() != null) patient.setTelephone(telephone);
++
++        return patients.save(patient);
++    }
++
++    /** Champ obligatoire : absent = inchangé, présent = non blanc et borné. */
++    private static String texteRequis(String valeur, String champ, int max) {
++        if (valeur == null) return null;
++        String v = valeur.strip();
++        if (v.isEmpty()) throw new IllegalArgumentException(champ + " ne peut pas être vide");
++        if (v.length() > max) throw new IllegalArgumentException(champ + " dépasse " + max + " caractères");
++        return v;
++    }
++
++    /** Champ facultatif : absent = inchangé, blanc = effacé, sinon borné. */
++    private static String texteFacultatif(String valeur, String champ, int max) {
++        if (valeur == null) return null;
++        String v = valeur.strip();
++        if (v.isEmpty()) return null;
++        if (v.length() > max) throw new IllegalArgumentException(champ + " dépasse " + max + " caractères");
++        return v;
++    }
++
++    private static String codePostal(String valeur) {
++        if (valeur == null) return null;
++        String v = valeur.strip();
++        if (!CODE_POSTAL.matcher(v).matches()) {
++            throw new IllegalArgumentException("codePostal doit contenir exactement 4 chiffres");
++        }
++        return v;
++    }
++
++    private static String telephone(String valeur) {
++        String v = texteFacultatif(valeur, "telephone", LONGUEUR_TELEPHONE);
++        if (v != null && !TELEPHONE.matcher(v).matches()) {
++            throw new IllegalArgumentException("telephone invalide");
++        }
++        return v;
+     }
+ }
+diff --git a/domain/src/test/java/be/profacile/soinfacile/domain/service/PatientServiceTest.java b/domain/src/test/java/be/profacile/soinfacile/domain/service/PatientServiceTest.java
+new file mode 100644
+index 0000000..401c893
+--- /dev/null
++++ b/domain/src/test/java/be/profacile/soinfacile/domain/service/PatientServiceTest.java
+@@ -0,0 +1,148 @@
++package be.profacile.soinfacile.domain.service;
++
++import static be.profacile.soinfacile.domain.support.ExerciceFixtures.*;
++import static org.junit.jupiter.api.Assertions.*;
++import static org.mockito.Mockito.*;
++
++import be.profacile.soinfacile.domain.exception.AccesInterditException;
++import be.profacile.soinfacile.domain.model.Patient;
++import be.profacile.soinfacile.domain.model.RoleUtilisateur;
++import be.profacile.soinfacile.domain.repository.PatientRepository;
++import be.profacile.soinfacile.domain.service.impl.PatientServiceImpl;
++import java.util.Optional;
++import org.junit.jupiter.api.Test;
++
++/** Tests unitaires S3-SOI-01 (build standard) en complément de PatientServiceExerciceTest. */
++class PatientServiceTest {
++    private static final String EMAIL_B = "autre.patient@example.invalid";
++    private final PatientRepository patients = mock(PatientRepository.class);
++    private final PatientService service = new PatientServiceImpl(patients);
++
++    @Test
++    void consultationRenvoieLeProfilDuCompteConnecte() {
++        var p = patient();
++        when(patients.findByEmail(EMAIL)).thenReturn(Optional.of(p));
++        assertSame(p, service.consulterMonProfil(EMAIL));
++    }
++
++    @Test
++    void sansIdentiteAuthentifieeAccesRefuse() {
++        assertThrows(AccesInterditException.class, () -> service.consulterMonProfil(null));
++        assertThrows(AccesInterditException.class, () -> service.consulterMonProfil(" "));
++        verifyNoInteractions(patients);
++    }
++
++    @Test
++    void compteSansRolePatientRefuse() {
++        var p = patient();
++        p.setRole(RoleUtilisateur.ADMINISTRATEUR);
++        when(patients.findByEmail(EMAIL)).thenReturn(Optional.of(p));
++        assertThrows(AccesInterditException.class, () -> service.consulterMonProfil(EMAIL));
++    }
++
++    @Test
++    void patchModifieLesChampsPresentsEtConserveLesAbsents() {
++        var p = patient();
++        p.setTelephone("0470 00 00 00");
++        when(patients.findByEmail(EMAIL)).thenReturn(Optional.of(p));
++        echo(patients);
++        var d = new Patient();
++        d.setCodePostal("4000");
++        d.setPersonneContact("  Contact fictif ");
++        var r = service.modifierMonProfil(d, EMAIL);
++        assertEquals("4000", r.getCodePostal());
++        assertEquals("Contact fictif", r.getPersonneContact());
++        assertEquals("Exemple", r.getNom());
++        assertEquals("Adresse fictive", r.getAdresseSoins());
++        assertEquals("0470 00 00 00", r.getTelephone());
++        avecEcriture(patients);
++    }
++
++    @Test
++    void patchNeModifiePasIdentiteRoleNiHash() {
++        var p = patient();
++        p.setMotDePasse("hash-fictif");
++        when(patients.findByEmail(EMAIL)).thenReturn(Optional.of(p));
++        echo(patients);
++        var d = new Patient();
++        d.setId(99L);
++        d.setEmail(EMAIL_B);
++        d.setRole(RoleUtilisateur.ADMINISTRATEUR);
++        d.setMotDePasse("autre-hash");
++        var r = service.modifierMonProfil(d, EMAIL);
++        assertEquals(10L, r.getId());
++        assertEquals(EMAIL, r.getEmail());
++        assertEquals(RoleUtilisateur.PATIENT, r.getRole());
++        assertEquals("hash-fictif", r.getMotDePasse());
++    }
++
++    @Test
++    void champFacultatifBlancEstEfface() {
++        var p = patient();
++        p.setPersonneContact("Contact fictif");
++        when(patients.findByEmail(EMAIL)).thenReturn(Optional.of(p));
++        echo(patients);
++        var d = new Patient();
++        d.setPersonneContact("");
++        assertNull(service.modifierMonProfil(d, EMAIL).getPersonneContact());
++    }
++
++    @Test
++    void codePostalInvalideRefuseSansMutationNiEcriture() {
++        var p = patient();
++        when(patients.findByEmail(EMAIL)).thenReturn(Optional.of(p));
++        var d = new Patient();
++        d.setNom("Nouveau");
++        d.setCodePostal("10A0");
++        assertThrows(IllegalArgumentException.class, () -> service.modifierMonProfil(d, EMAIL));
++        assertEquals("Exemple", p.getNom(), "Aucune mutation avant refus");
++        assertEquals("1000", p.getCodePostal());
++        sansEcriture(patients);
++    }
++
++    @Test
++    void saisiesInvalidesRefusees() {
++        when(patients.findByEmail(EMAIL)).thenReturn(Optional.of(patient()));
++        assertInvalide(d -> d.setNom("   "));
++        assertInvalide(d -> d.setPrenom("x".repeat(81)));
++        assertInvalide(d -> d.setAdresseSoins("x".repeat(256)));
++        assertInvalide(d -> d.setPersonneContact("x".repeat(151)));
++        assertInvalide(d -> d.setTelephone("x".repeat(21)));
++        assertInvalide(d -> d.setTelephone("appelez-moi"));
++        assertThrows(IllegalArgumentException.class, () -> service.modifierMonProfil(null, EMAIL));
++        sansEcriture(patients);
++    }
++
++    @Test
++    void patientANePeutPasModifierLeProfilB() {
++        // L'identité vient du principal : A ne peut désigner B ni par id ni par email.
++        var a = patient();
++        var b = patient();
++        b.setEmail(EMAIL_B);
++        b.setNom("Patient B");
++        when(patients.findByEmail(EMAIL)).thenReturn(Optional.of(a));
++        when(patients.findByEmail(EMAIL_B)).thenReturn(Optional.of(b));
++        echo(patients);
++        var d = new Patient();
++        d.setEmail(EMAIL_B);
++        d.setNom("Pirate");
++        var r = service.modifierMonProfil(d, EMAIL);
++        assertSame(a, r);
++        assertEquals("Patient B", b.getNom());
++        verify(patients, never()).findByEmail(EMAIL_B);
++    }
++
++    @Test
++    void compteInconnuNePeutPasModifier() {
++        var d = new Patient();
++        d.setNom("Nouveau");
++        assertThrows(AccesInterditException.class, () -> service.modifierMonProfil(d, "inconnu@example.invalid"));
++        sansEcriture(patients);
++    }
++
++    private void assertInvalide(java.util.function.Consumer<Patient> saisie) {
++        var d = new Patient();
++        saisie.accept(d);
++        assertThrows(IllegalArgumentException.class, () -> service.modifierMonProfil(d, EMAIL));
++    }
++}
+diff --git a/rest/pom.xml b/rest/pom.xml
+index 7144b0d..1ae1c60 100644
+--- a/rest/pom.xml
++++ b/rest/pom.xml
+@@ -5,6 +5,11 @@
+   <artifactId>soinfacile-rest</artifactId>
+   <dependencies>
+     <dependency><groupId>be.profacile</groupId><artifactId>soinfacile-domain</artifactId><version>${project.version}</version></dependency>
++    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-webmvc</artifactId></dependency>
++    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-validation</artifactId></dependency>
++    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId></dependency>
+     <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><scope>test</scope></dependency>
++    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-webmvc-test</artifactId><scope>test</scope></dependency>
++    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-security-oauth2-resource-server-test</artifactId><scope>test</scope></dependency>
+   </dependencies>
+ </project>
+diff --git a/rest/src/main/java/be/profacile/soinfacile/rest/controller/PatientController.java b/rest/src/main/java/be/profacile/soinfacile/rest/controller/PatientController.java
+new file mode 100644
+index 0000000..13743a7
+--- /dev/null
++++ b/rest/src/main/java/be/profacile/soinfacile/rest/controller/PatientController.java
+@@ -0,0 +1,45 @@
++package be.profacile.soinfacile.rest.controller;
++
++import be.profacile.soinfacile.domain.service.PatientService;
++import be.profacile.soinfacile.rest.dto.request.ModificationPatientRequest;
++import be.profacile.soinfacile.rest.dto.response.PatientResponse;
++import be.profacile.soinfacile.rest.mapper.ModificationPatientMapper;
++import be.profacile.soinfacile.rest.mapper.PatientMapper;
++import jakarta.validation.Valid;
++import org.springframework.security.access.prepost.PreAuthorize;
++import org.springframework.security.core.Authentication;
++import org.springframework.web.bind.annotation.*;
++
++/**
++ * Profil du patient connecté. L’identité provient uniquement du JWT validé par le socle
++ * (claim sub = email du compte) : aucun identifiant de patient n’est lu dans l’URL ou le corps.
++ * Le rôle est vérifié ici (PATIENT) et de nouveau par le service.
++ */
++@RestController
++@RequestMapping("/api/patients/me")
++@PreAuthorize("hasRole('PATIENT')")
++public class PatientController {
++
++    private final PatientService service;
++    private final ModificationPatientMapper modificationMapper;
++    private final PatientMapper patientMapper;
++
++    public PatientController(PatientService service, ModificationPatientMapper modificationMapper,
++                             PatientMapper patientMapper) {
++        this.service = service;
++        this.modificationMapper = modificationMapper;
++        this.patientMapper = patientMapper;
++    }
++
++    @GetMapping
++    public PatientResponse consulterMonProfil(Authentication authentication) {
++        return patientMapper.toResponse(service.consulterMonProfil(authentication.getName()));
++    }
++
++    @PatchMapping
++    public PatientResponse modifierMonProfil(@Valid @RequestBody ModificationPatientRequest request,
++                                             Authentication authentication) {
++        var donnees = modificationMapper.toEntity(request);
++        return patientMapper.toResponse(service.modifierMonProfil(donnees, authentication.getName()));
++    }
++}
+diff --git a/rest/src/main/java/be/profacile/soinfacile/rest/dto/request/ModificationPatientRequest.java b/rest/src/main/java/be/profacile/soinfacile/rest/dto/request/ModificationPatientRequest.java
+index e89a389..58525b4 100644
+--- a/rest/src/main/java/be/profacile/soinfacile/rest/dto/request/ModificationPatientRequest.java
++++ b/rest/src/main/java/be/profacile/soinfacile/rest/dto/request/ModificationPatientRequest.java
+@@ -1,6 +1,18 @@
+ package be.profacile.soinfacile.rest.dto.request;
+ 
++import jakarta.validation.constraints.Pattern;
++import jakarta.validation.constraints.Size;
+ 
+-/** DTO HTTP d’entrée ; le mapper REST ne copie que les champs autorisés. */
+-public record ModificationPatientRequest(String nom, String prenom, String adresseSoins, String codePostal, String personneContact, String telephone) {
++/**
++ * DTO HTTP d’entrée du PATCH /api/patients/me ; le mapper REST ne copie que les champs autorisés.
++ * Tous les champs sont facultatifs : un champ absent (null) conserve la valeur existante.
++ * Aucun id, email, rôle ni mot de passe : ils sont déterminés par le serveur.
++ */
++public record ModificationPatientRequest(
++        @Size(max = 80) @Pattern(regexp = ".*\\S.*", message = "ne peut pas être vide") String nom,
++        @Size(max = 80) @Pattern(regexp = ".*\\S.*", message = "ne peut pas être vide") String prenom,
++        @Size(max = 255) @Pattern(regexp = ".*\\S.*", message = "ne peut pas être vide") String adresseSoins,
++        @Pattern(regexp = "\\s*\\d{4}\\s*", message = "doit contenir exactement 4 chiffres") String codePostal,
++        @Size(max = 150) String personneContact,
++        @Size(max = 20) @Pattern(regexp = "\\s*(\\+?[0-9][0-9 ./-]*)?\\s*", message = "format de téléphone invalide") String telephone) {
+ }
+diff --git a/rest/src/main/java/be/profacile/soinfacile/rest/dto/response/PatientResponse.java b/rest/src/main/java/be/profacile/soinfacile/rest/dto/response/PatientResponse.java
+new file mode 100644
+index 0000000..8ffcd91
+--- /dev/null
++++ b/rest/src/main/java/be/profacile/soinfacile/rest/dto/response/PatientResponse.java
+@@ -0,0 +1,13 @@
++package be.profacile.soinfacile.rest.dto.response;
++
++/** Profil patient exposé en HTTP : jamais l’entité JPA, jamais le hash du mot de passe. */
++public record PatientResponse(
++        Long id,
++        String email,
++        String nom,
++        String prenom,
++        String adresseSoins,
++        String codePostal,
++        String personneContact,
++        String telephone) {
++}
+diff --git a/rest/src/main/java/be/profacile/soinfacile/rest/dto/response/package-info.java b/rest/src/main/java/be/profacile/soinfacile/rest/dto/response/package-info.java
+index 4a5a908..5cc8e27 100644
+--- a/rest/src/main/java/be/profacile/soinfacile/rest/dto/response/package-info.java
++++ b/rest/src/main/java/be/profacile/soinfacile/rest/dto/response/package-info.java
+@@ -1,2 +1,2 @@
+-/** DTO réservés au futur sprint API. */
++/** DTO HTTP de sortie : aucune entité JPA ni donnée secrète (hash, rôle interne) exposée. */
+ package be.profacile.soinfacile.rest.dto.response;
+diff --git a/rest/src/main/java/be/profacile/soinfacile/rest/erreur/GestionnaireErreursRest.java b/rest/src/main/java/be/profacile/soinfacile/rest/erreur/GestionnaireErreursRest.java
+new file mode 100644
+index 0000000..9505813
+--- /dev/null
++++ b/rest/src/main/java/be/profacile/soinfacile/rest/erreur/GestionnaireErreursRest.java
+@@ -0,0 +1,57 @@
++package be.profacile.soinfacile.rest.erreur;
++
++import be.profacile.soinfacile.domain.exception.AccesInterditException;
++import be.profacile.soinfacile.domain.exception.ConflitMetierException;
++import be.profacile.soinfacile.domain.exception.RessourceIntrouvableException;
++import java.util.Map;
++import java.util.TreeMap;
++import org.springframework.http.HttpStatus;
++import org.springframework.http.ProblemDetail;
++import org.springframework.http.converter.HttpMessageNotReadableException;
++import org.springframework.security.access.AccessDeniedException;
++import org.springframework.web.bind.MethodArgumentNotValidException;
++import org.springframework.web.bind.annotation.ExceptionHandler;
++import org.springframework.web.bind.annotation.RestControllerAdvice;
++
++/**
++ * Traduction centralisée des erreurs en ProblemDetail (RFC 9457).
++ * Les valeurs saisies ne sont jamais renvoyées ni journalisées : seuls les noms de champs le sont.
++ */
++@RestControllerAdvice
++public class GestionnaireErreursRest {
++
++    @ExceptionHandler(MethodArgumentNotValidException.class)
++    public ProblemDetail saisieInvalide(MethodArgumentNotValidException e) {
++        ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Saisie invalide");
++        Map<String, String> champs = new TreeMap<>();
++        e.getBindingResult().getFieldErrors()
++                .forEach(f -> champs.putIfAbsent(f.getField(), f.getDefaultMessage()));
++        pd.setProperty("champs", champs);
++        return pd;
++    }
++
++    @ExceptionHandler(HttpMessageNotReadableException.class)
++    public ProblemDetail corpsIllisible(HttpMessageNotReadableException e) {
++        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Corps JSON absent ou illisible");
++    }
++
++    @ExceptionHandler(IllegalArgumentException.class)
++    public ProblemDetail regleDeSaisie(IllegalArgumentException e) {
++        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
++    }
++
++    @ExceptionHandler({AccesInterditException.class, AccessDeniedException.class})
++    public ProblemDetail accesInterdit(RuntimeException e) {
++        return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, "Accès refusé");
++    }
++
++    @ExceptionHandler(RessourceIntrouvableException.class)
++    public ProblemDetail introuvable(RessourceIntrouvableException e) {
++        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
++    }
++
++    @ExceptionHandler(ConflitMetierException.class)
++    public ProblemDetail conflit(ConflitMetierException e) {
++        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
++    }
++}
+diff --git a/rest/src/main/java/be/profacile/soinfacile/rest/mapper/PatientMapper.java b/rest/src/main/java/be/profacile/soinfacile/rest/mapper/PatientMapper.java
+new file mode 100644
+index 0000000..173221c
+--- /dev/null
++++ b/rest/src/main/java/be/profacile/soinfacile/rest/mapper/PatientMapper.java
+@@ -0,0 +1,24 @@
++package be.profacile.soinfacile.rest.mapper;
++
++import be.profacile.soinfacile.domain.model.Patient;
++import be.profacile.soinfacile.rest.dto.response.PatientResponse;
++import org.springframework.stereotype.Component;
++
++/** Mapping explicite Patient → PatientResponse. Aucun accès repository, aucune règle de droits. */
++@Component
++public class PatientMapper {
++
++    public PatientResponse toResponse(Patient patient) {
++        if (patient == null) throw new IllegalArgumentException("Patient requis");
++        // motDePasse (hash) et role ne sont volontairement jamais copiés.
++        return new PatientResponse(
++                patient.getId(),
++                patient.getEmail(),
++                patient.getNom(),
++                patient.getPrenom(),
++                patient.getAdresseSoins(),
++                patient.getCodePostal(),
++                patient.getPersonneContact(),
++                patient.getTelephone());
++    }
++}
+diff --git a/rest/src/test/java/be/profacile/soinfacile/rest/RestTestApplication.java b/rest/src/test/java/be/profacile/soinfacile/rest/RestTestApplication.java
+new file mode 100644
+index 0000000..89a1449
+--- /dev/null
++++ b/rest/src/test/java/be/profacile/soinfacile/rest/RestTestApplication.java
+@@ -0,0 +1,8 @@
++package be.profacile.soinfacile.rest;
++
++import org.springframework.boot.autoconfigure.SpringBootApplication;
++
++/** Configuration racine des tests HTTP du module rest (le démarrage réel relève de bootstrap). */
++@SpringBootApplication(scanBasePackages = "be.profacile.soinfacile.rest")
++public class RestTestApplication {
++}
+diff --git a/rest/src/test/java/be/profacile/soinfacile/rest/controller/PatientControllerHttpTest.java b/rest/src/test/java/be/profacile/soinfacile/rest/controller/PatientControllerHttpTest.java
+new file mode 100644
+index 0000000..7b44721
+--- /dev/null
++++ b/rest/src/test/java/be/profacile/soinfacile/rest/controller/PatientControllerHttpTest.java
+@@ -0,0 +1,231 @@
++package be.profacile.soinfacile.rest.controller;
++
++import static be.profacile.soinfacile.rest.support.SecuriteJwtTest.*;
++import static org.hamcrest.Matchers.*;
++import static org.junit.jupiter.api.Assertions.*;
++import static org.mockito.ArgumentMatchers.any;
++import static org.mockito.Mockito.*;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
++import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
++
++import be.profacile.soinfacile.domain.model.Patient;
++import be.profacile.soinfacile.domain.model.RoleUtilisateur;
++import be.profacile.soinfacile.domain.repository.PatientRepository;
++import be.profacile.soinfacile.domain.service.impl.PatientServiceImpl;
++import be.profacile.soinfacile.rest.mapper.ModificationPatientMapper;
++import be.profacile.soinfacile.rest.mapper.PatientMapper;
++import be.profacile.soinfacile.rest.support.SecuriteJwtTest;
++import java.time.Instant;
++import java.util.Optional;
++import org.junit.jupiter.api.BeforeEach;
++import org.junit.jupiter.api.Test;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
++import org.springframework.context.annotation.Import;
++import org.springframework.http.HttpHeaders;
++import org.springframework.http.MediaType;
++import org.springframework.test.context.bean.override.mockito.MockitoBean;
++import org.springframework.test.web.servlet.MockMvc;
++
++/**
++ * Tests HTTP de GET/PATCH /api/patients/me : vrai contrôleur, vrai service, vrais mappers,
++ * vraie validation JWT (signature, expiration, issuer, audience). Seul le repository est simulé.
++ */
++@WebMvcTest(PatientController.class)
++@Import({SecuriteJwtTest.class, PatientServiceImpl.class, ModificationPatientMapper.class, PatientMapper.class})
++class PatientControllerHttpTest {
++
++    static final String URL = "/api/patients/me";
++    static final String EMAIL_A = "patient.a@example.invalid";
++    static final String EMAIL_B = "patient.b@example.invalid";
++    static final String HASH_FICTIF = "$2a$10$hashFictifQuiNeDoitJamaisSortir";
++
++    @Autowired MockMvc mvc;
++    @MockitoBean PatientRepository patients;
++
++    Patient a;
++    Patient b;
++
++    @BeforeEach
++    void donneesFictives() {
++        a = patient(1L, EMAIL_A, "Alpha");
++        b = patient(2L, EMAIL_B, "Bravo");
++        when(patients.findByEmail(EMAIL_A)).thenReturn(Optional.of(a));
++        when(patients.findByEmail(EMAIL_B)).thenReturn(Optional.of(b));
++        when(patients.save(any())).thenAnswer(i -> i.getArgument(0));
++    }
++
++    // ---------- GET ----------
++
++    @Test
++    void getRenvoieLeProfilDuJetonSansHash() throws Exception {
++        mvc.perform(get(URL).header(HttpHeaders.AUTHORIZATION, bearer(EMAIL_A, "PATIENT")))
++                .andExpect(status().isOk())
++                .andExpect(jsonPath("$.id").value(1))
++                .andExpect(jsonPath("$.email").value(EMAIL_A))
++                .andExpect(jsonPath("$.nom").value("Alpha"))
++                .andExpect(jsonPath("$.codePostal").value("1000"))
++                .andExpect(jsonPath("$.motDePasse").doesNotExist())
++                .andExpect(jsonPath("$.role").doesNotExist())
++                .andExpect(content().string(not(containsString(HASH_FICTIF))));
++    }
++
++    @Test
++    void getSansJetonRenvoie401() throws Exception {
++        mvc.perform(get(URL)).andExpect(status().isUnauthorized());
++        verifyNoInteractions(patients);
++    }
++
++    @Test
++    void getAvecJetonExpireRenvoie401() throws Exception {
++        String expire = jeton(EMAIL_A, "PATIENT", Instant.now().minusSeconds(3600), ISSUER, AUDIENCE, CLE);
++        mvc.perform(get(URL).header(HttpHeaders.AUTHORIZATION, "Bearer " + expire))
++                .andExpect(status().isUnauthorized());
++    }
++
++    @Test
++    void getAvecMauvaiseSignatureRenvoie401() throws Exception {
++        String falsifie = jeton(EMAIL_A, "PATIENT", Instant.now().plusSeconds(300), ISSUER, AUDIENCE, nouvelleCle());
++        mvc.perform(get(URL).header(HttpHeaders.AUTHORIZATION, "Bearer " + falsifie))
++                .andExpect(status().isUnauthorized());
++    }
++
++    @Test
++    void getAvecMauvaisIssuerOuAudienceRenvoie401() throws Exception {
++        String autreIssuer = jeton(EMAIL_A, "PATIENT", Instant.now().plusSeconds(300), "https://autre.example.invalid", AUDIENCE, CLE);
++        String autreAudience = jeton(EMAIL_A, "PATIENT", Instant.now().plusSeconds(300), ISSUER, "autre-api", CLE);
++        mvc.perform(get(URL).header(HttpHeaders.AUTHORIZATION, "Bearer " + autreIssuer)).andExpect(status().isUnauthorized());
++        mvc.perform(get(URL).header(HttpHeaders.AUTHORIZATION, "Bearer " + autreAudience)).andExpect(status().isUnauthorized());
++    }
++
++    @Test
++    void getAvecAutreRoleRenvoie403() throws Exception {
++        mvc.perform(get(URL).header(HttpHeaders.AUTHORIZATION, bearer("presta@example.invalid", "PRESTATAIRE")))
++                .andExpect(status().isForbidden());
++        verifyNoInteractions(patients);
++    }
++
++    @Test
++    void getRolePatientSansComptePatientRenvoie403() throws Exception {
++        mvc.perform(get(URL).header(HttpHeaders.AUTHORIZATION, bearer("inconnu@example.invalid", "PATIENT")))
++                .andExpect(status().isForbidden());
++    }
++
++    @Test
++    void patientANeVoitJamaisLeProfilB() throws Exception {
++        // Aucun paramètre ne permet de cibler B : même une tentative par query string renvoie A.
++        mvc.perform(get(URL).param("email", EMAIL_B).param("id", "2")
++                        .header(HttpHeaders.AUTHORIZATION, bearer(EMAIL_A, "PATIENT")))
++                .andExpect(status().isOk())
++                .andExpect(jsonPath("$.email").value(EMAIL_A))
++                .andExpect(content().string(not(containsString(EMAIL_B))));
++    }
++
++    // ---------- PATCH ----------
++
++    @Test
++    void patchModifieLesCoordonneesEtConserveLesChampsAbsents() throws Exception {
++        mvc.perform(patch(URL).header(HttpHeaders.AUTHORIZATION, bearer(EMAIL_A, "PATIENT"))
++                        .contentType(MediaType.APPLICATION_JSON)
++                        .content("{\"codePostal\":\"4000\",\"telephone\":\"+32 470 00 00 00\"}"))
++                .andExpect(status().isOk())
++                .andExpect(jsonPath("$.codePostal").value("4000"))
++                .andExpect(jsonPath("$.telephone").value("+32 470 00 00 00"))
++                .andExpect(jsonPath("$.nom").value("Alpha"))
++                .andExpect(jsonPath("$.adresseSoins").value("Rue fictive 1"))
++                .andExpect(content().string(not(containsString(HASH_FICTIF))));
++        verify(patients).save(a);
++    }
++
++    @Test
++    void patchIgnoreIdEmailRoleEtMotDePasseDuCorps() throws Exception {
++        mvc.perform(patch(URL).header(HttpHeaders.AUTHORIZATION, bearer(EMAIL_A, "PATIENT"))
++                        .contentType(MediaType.APPLICATION_JSON)
++                        .content("{\"id\":2,\"email\":\"" + EMAIL_B + "\",\"role\":\"ADMINISTRATEUR\",\"motDePasse\":\"x\",\"nom\":\"Nouveau\"}"))
++                .andExpect(status().isOk())
++                .andExpect(jsonPath("$.id").value(1))
++                .andExpect(jsonPath("$.email").value(EMAIL_A))
++                .andExpect(jsonPath("$.nom").value("Nouveau"));
++        assertEquals(RoleUtilisateur.PATIENT, a.getRole());
++        assertEquals(HASH_FICTIF, a.getMotDePasse());
++        assertEquals("Bravo", b.getNom(), "Le profil B reste intact");
++    }
++
++    @Test
++    void patchCodePostalInvalideRenvoie400SansEcriture() throws Exception {
++        mvc.perform(patch(URL).header(HttpHeaders.AUTHORIZATION, bearer(EMAIL_A, "PATIENT"))
++                        .contentType(MediaType.APPLICATION_JSON)
++                        .content("{\"nom\":\"Nouveau\",\"codePostal\":\"12A\"}"))
++                .andExpect(status().isBadRequest())
++                .andExpect(jsonPath("$.champs.codePostal").exists())
++                .andExpect(content().string(not(containsString("12A"))));
++        assertEquals("Alpha", a.getNom());
++        verify(patients, never()).save(any());
++    }
++
++    @Test
++    void patchChampsTropLongsOuBlancsRenvoie400() throws Exception {
++        String trop = "x".repeat(81);
++        mvc.perform(patch(URL).header(HttpHeaders.AUTHORIZATION, bearer(EMAIL_A, "PATIENT"))
++                        .contentType(MediaType.APPLICATION_JSON)
++                        .content("{\"nom\":\"   \",\"prenom\":\"" + trop + "\",\"telephone\":\"appelez-moi\"}"))
++                .andExpect(status().isBadRequest())
++                .andExpect(jsonPath("$.champs.nom").exists())
++                .andExpect(jsonPath("$.champs.prenom").exists())
++                .andExpect(jsonPath("$.champs.telephone").exists());
++        verify(patients, never()).save(any());
++    }
++
++    @Test
++    void patchCorpsIllisibleRenvoie400() throws Exception {
++        mvc.perform(patch(URL).header(HttpHeaders.AUTHORIZATION, bearer(EMAIL_A, "PATIENT"))
++                        .contentType(MediaType.APPLICATION_JSON).content("{pas du json"))
++                .andExpect(status().isBadRequest());
++        verify(patients, never()).save(any());
++    }
++
++    @Test
++    void patchSansJetonRenvoie401() throws Exception {
++        mvc.perform(patch(URL).contentType(MediaType.APPLICATION_JSON).content("{\"nom\":\"Nouveau\"}"))
++                .andExpect(status().isUnauthorized());
++        verifyNoInteractions(patients);
++    }
++
++    @Test
++    void patchAutreRoleRenvoie403SansEcriture() throws Exception {
++        mvc.perform(patch(URL).header(HttpHeaders.AUTHORIZATION, bearer(EMAIL_B, "ADMINISTRATEUR"))
++                        .contentType(MediaType.APPLICATION_JSON).content("{\"nom\":\"Nouveau\"}"))
++                .andExpect(status().isForbidden());
++        assertEquals("Bravo", b.getNom());
++        verify(patients, never()).save(any());
++    }
++
++    @Test
++    void patientANePeutPasModifierLeProfilB() throws Exception {
++        mvc.perform(patch(URL).param("email", EMAIL_B)
++                        .header(HttpHeaders.AUTHORIZATION, bearer(EMAIL_A, "PATIENT"))
++                        .contentType(MediaType.APPLICATION_JSON)
++                        .content("{\"email\":\"" + EMAIL_B + "\",\"nom\":\"Pirate\"}"))
++                .andExpect(status().isOk())
++                .andExpect(jsonPath("$.email").value(EMAIL_A));
++        assertEquals("Bravo", b.getNom());
++        verify(patients, never()).save(b);
++    }
++
++    private static String bearer(String email, String role) {
++        return "Bearer " + jeton(email, role);
++    }
++
++    private static Patient patient(Long id, String email, String nom) {
++        var p = new Patient();
++        p.setId(id);
++        p.setEmail(email);
++        p.setMotDePasse(HASH_FICTIF);
++        p.setRole(RoleUtilisateur.PATIENT);
++        p.setNom(nom);
++        p.setPrenom("Fictif");
++        p.setAdresseSoins("Rue fictive 1");
++        p.setCodePostal("1000");
++        return p;
++    }
++}
+diff --git a/rest/src/test/java/be/profacile/soinfacile/rest/mapper/PatientMapperTest.java b/rest/src/test/java/be/profacile/soinfacile/rest/mapper/PatientMapperTest.java
+new file mode 100644
+index 0000000..0d33358
+--- /dev/null
++++ b/rest/src/test/java/be/profacile/soinfacile/rest/mapper/PatientMapperTest.java
+@@ -0,0 +1,41 @@
++package be.profacile.soinfacile.rest.mapper;
++
++import static org.junit.jupiter.api.Assertions.*;
++
++import be.profacile.soinfacile.domain.model.Patient;
++import be.profacile.soinfacile.domain.model.RoleUtilisateur;
++import be.profacile.soinfacile.rest.dto.response.PatientResponse;
++import java.util.Arrays;
++import org.junit.jupiter.api.Test;
++
++class PatientMapperTest {
++
++    @Test
++    void laReponseCopieLeProfilSansHashNiRole() {
++        var p = new Patient();
++        p.setId(10L);
++        p.setEmail("compte@example.invalid");
++        p.setMotDePasse("hash-fictif");
++        p.setRole(RoleUtilisateur.PATIENT);
++        p.setNom("Exemple");
++        p.setPrenom("Patient");
++        p.setAdresseSoins("Adresse fictive");
++        p.setCodePostal("1000");
++        p.setPersonneContact("Contact fictif");
++        p.setTelephone("0470 00 00 00");
++
++        var r = new PatientMapper().toResponse(p);
++
++        assertEquals(new PatientResponse(10L, "compte@example.invalid", "Exemple", "Patient",
++                "Adresse fictive", "1000", "Contact fictif", "0470 00 00 00"), r);
++        assertFalse(r.toString().contains("hash-fictif"));
++        assertTrue(Arrays.stream(PatientResponse.class.getRecordComponents())
++                .noneMatch(c -> c.getName().toLowerCase().contains("motdepasse")
++                        || c.getName().toLowerCase().contains("role")));
++    }
++
++    @Test
++    void patientNulRefuse() {
++        assertThrows(IllegalArgumentException.class, () -> new PatientMapper().toResponse(null));
++    }
++}
+diff --git a/rest/src/test/java/be/profacile/soinfacile/rest/support/SecuriteJwtTest.java b/rest/src/test/java/be/profacile/soinfacile/rest/support/SecuriteJwtTest.java
+new file mode 100644
+index 0000000..de03600
+--- /dev/null
++++ b/rest/src/test/java/be/profacile/soinfacile/rest/support/SecuriteJwtTest.java
+@@ -0,0 +1,91 @@
++package be.profacile.soinfacile.rest.support;
++
++import com.nimbusds.jose.jwk.source.ImmutableSecret;
++import java.security.NoSuchAlgorithmException;
++import java.time.Instant;
++import java.util.List;
++import javax.crypto.KeyGenerator;
++import javax.crypto.SecretKey;
++import org.springframework.boot.test.context.TestConfiguration;
++import org.springframework.context.annotation.Bean;
++import org.springframework.http.HttpMethod;
++import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
++import org.springframework.security.config.annotation.web.builders.HttpSecurity;
++import org.springframework.security.config.http.SessionCreationPolicy;
++import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
++import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
++import org.springframework.security.oauth2.jwt.*;
++import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
++import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
++import org.springframework.security.web.SecurityFilterChain;
++
++/**
++ * Socle JWT de test : reproduit ce que le ticket socle doit fournir en bootstrap
++ * (signature, expiration, issuer, audience, rôle). Clé HMAC générée à chaque exécution :
++ * aucun secret dans le dépôt.
++ */
++@TestConfiguration
++@EnableMethodSecurity
++public class SecuriteJwtTest {
++
++    public static final String ISSUER = "https://auth.soinfacile.example.invalid";
++    public static final String AUDIENCE = "soinfacile-api";
++    public static final SecretKey CLE = nouvelleCle();
++
++    @Bean
++    SecurityFilterChain filtreApi(HttpSecurity http) throws Exception {
++        http.csrf(c -> c.disable())
++                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
++                .authorizeHttpRequests(a -> a
++                        .requestMatchers(HttpMethod.GET, "/api/patients/me").hasRole("PATIENT")
++                        .requestMatchers(HttpMethod.PATCH, "/api/patients/me").hasRole("PATIENT")
++                        .anyRequest().authenticated())
++                .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(conversionRole())));
++        return http.build();
++    }
++
++    @Bean
++    JwtDecoder jwtDecoder() {
++        NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(CLE).macAlgorithm(MacAlgorithm.HS256).build();
++        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
++                JwtValidators.createDefaultWithIssuer(ISSUER),
++                new JwtClaimValidator<List<String>>(JwtClaimNames.AUD, aud -> aud != null && aud.contains(AUDIENCE))));
++        return decoder;
++    }
++
++    static JwtAuthenticationConverter conversionRole() {
++        var roles = new JwtGrantedAuthoritiesConverter();
++        roles.setAuthoritiesClaimName("role");
++        roles.setAuthorityPrefix("ROLE_");
++        var conv = new JwtAuthenticationConverter();
++        conv.setJwtGrantedAuthoritiesConverter(roles);
++        return conv;
++    }
++
++    /** Jeton valide : sub = email fictif du compte, rôle applicatif. */
++    public static String jeton(String email, String role) {
++        return jeton(email, role, Instant.now().plusSeconds(300), ISSUER, AUDIENCE, CLE);
++    }
++
++    public static String jeton(String email, String role, Instant expiration, String issuer, String audience, SecretKey cle) {
++        var claims = JwtClaimsSet.builder()
++                .subject(email)
++                .issuer(issuer)
++                .audience(List.of(audience))
++                .issuedAt(expiration.minusSeconds(600))
++                .expiresAt(expiration)
++                .claim("role", List.of(role))
++                .build();
++        var header = JwsHeader.with(MacAlgorithm.HS256).build();
++        return new NimbusJwtEncoder(new ImmutableSecret<>(cle))
++                .encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
++    }
++
++    public static SecretKey nouvelleCle() {
++        try {
++            return KeyGenerator.getInstance("HmacSHA256").generateKey();
++        } catch (NoSuchAlgorithmException e) {
++            throw new IllegalStateException(e);
++        }
++    }
++}
+-- 
+2.43.0
+
