@@ -1,16 +1,20 @@
 package be.profacile.soinfacile.domain.service.impl;
 
+import be.profacile.soinfacile.domain.exception.AccesInterditException;
+import be.profacile.soinfacile.domain.exception.ConflitMetierException;
 import be.profacile.soinfacile.domain.model.Profession;
-import java.util.List;
-import be.profacile.soinfacile.domain.service.ProfessionService;
-import be.profacile.soinfacile.domain.repository.ProfessionRepository;
 import be.profacile.soinfacile.domain.repository.AdministrateurRepository;
+import be.profacile.soinfacile.domain.repository.ProfessionRepository;
+import be.profacile.soinfacile.domain.service.ProfessionService;
+import java.util.List;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Exercice : remplacer les TODO par le comportement des scénarios UML. */
+/** Référentiel des professions : lecture publique, création réservée à l'administrateur. */
 @org.springframework.stereotype.Service
 @Transactional(readOnly = true)
 public class ProfessionServiceImpl implements ProfessionService {
+    private static final int LIBELLE_MAX = 50;
+
     private final ProfessionRepository professions;
     private final AdministrateurRepository administrateurs;
 
@@ -19,25 +23,38 @@ public class ProfessionServiceImpl implements ProfessionService {
         this.administrateurs = administrateurs;
     }
 
-    // Contrat de référence : ProfessionServiceExerciceTest (-Pexercices-services).
-    // UML : UC consulter le référentiel professionnel.
+    // Contrat : ProfessionServiceExerciceTest.lecturePubliqueDuReferentiel
     @Override
     public List<Profession> rechercher() {
-        // TODO 1. Relire le scénario nominal, ses alternatives et la garde du diagramme d’états ; écrire les tests succès/refus de ce parcours.
-        // TODO 2. Lire professions.findAll ; liste vide si aucune profession.
-        // TODO 3. Mapper seulement identifiant et libellé.
-        throw new UnsupportedOperationException("ProfessionService.rechercher à implémenter");
+        return professions.findAll();
     }
 
-    // Contrat de référence : ProfessionServiceExerciceTest (-Pexercices-services).
-    // UML : UC administration du référentiel / unicité.
+    // Contrat : ProfessionServiceExerciceTest.creationReserveeAdmin
     @Override
     @Transactional
     public Profession creer(String libelle, String emailAuthentifie) {
-        // TODO 1. Relire le scénario nominal, ses alternatives et la garde du diagramme d’états ; écrire les tests succès/refus de ce parcours.
-        // TODO 2. Vérifier administrateur ; valider libellé non blanc, maximum 50 caractères.
-        // TODO 3. Contrôler findByLibelleIgnoreCase ; conserver contrainte unique SQL pour les écritures concurrentes.
-        // TODO 4. Créer et sauvegarder ; ne pas supprimer les professions référencées par les soins.
-        throw new UnsupportedOperationException("ProfessionService.creer à implémenter");
+        // 1. Droits d'abord : rien n'est lu ni écrit pour un non-administrateur.
+        if (emailAuthentifie == null || administrateurs.findByEmail(emailAuthentifie).isEmpty()) {
+            throw new AccesInterditException("Création de profession réservée à l'administrateur");
+        }
+
+        // 2. Validation de la saisie.
+        if (libelle == null || libelle.isBlank()) {
+            throw new IllegalArgumentException("Le libellé est obligatoire");
+        }
+        String valeur = libelle.trim();
+        if (valeur.length() > LIBELLE_MAX) {
+            throw new IllegalArgumentException("Le libellé dépasse " + LIBELLE_MAX + " caractères");
+        }
+
+        // 3. Unicité (la contrainte unique SQL protège aussi contre les écritures concurrentes).
+        if (professions.findByLibelleIgnoreCase(valeur).isPresent()) {
+            throw new ConflitMetierException("Cette profession existe déjà");
+        }
+
+        // 4. Création.
+        Profession profession = new Profession();
+        profession.setLibelle(valeur);
+        return professions.save(profession);
     }
 }
