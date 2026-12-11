@@ -1,14 +1,22 @@
 package be.profacile.soinfacile.domain.service.impl;
 
+import static be.profacile.soinfacile.domain.service.impl.ReglesMetier.*;
+
+import be.profacile.soinfacile.domain.exception.*;
+import be.profacile.soinfacile.domain.model.*;
 import be.profacile.soinfacile.domain.model.Disponibilite;
-import java.util.List;
-import be.profacile.soinfacile.domain.service.DisponibiliteService;
 import be.profacile.soinfacile.domain.repository.DisponibiliteRepository;
 import be.profacile.soinfacile.domain.repository.PrestataireRepository;
 import be.profacile.soinfacile.domain.repository.PrestationRepository;
+import be.profacile.soinfacile.domain.service.DisponibiliteService;
+
 import org.springframework.transaction.annotation.Transactional;
 
-/** Exercice : remplacer les TODO par le comportement des scénarios UML. */
+import java.time.*;
+import java.util.*;
+import java.util.List;
+
+/** Service transactionnel des cas d’utilisation UML. */
 @org.springframework.stereotype.Service
 @Transactional(readOnly = true)
 public class DisponibiliteServiceImpl implements DisponibiliteService {
@@ -16,23 +24,42 @@ public class DisponibiliteServiceImpl implements DisponibiliteService {
     private final PrestataireRepository prestataires;
     private final PrestationRepository prestations;
 
-    public DisponibiliteServiceImpl(DisponibiliteRepository disponibilites, PrestataireRepository prestataires, PrestationRepository prestations) {
+    public DisponibiliteServiceImpl(
+            DisponibiliteRepository disponibilites,
+            PrestataireRepository prestataires,
+            PrestationRepository prestations) {
         this.disponibilites = disponibilites;
         this.prestataires = prestataires;
         this.prestations = prestations;
     }
 
-    // Contrat de référence : DisponibiliteServiceExerciceTest (-Pexercices-services).
     // UML : UC disponibilités / activité de validation des créneaux.
     @Override
     @Transactional
-    public List<Disponibilite> remplacerMesPlages(List<Disponibilite> plages, String emailAuthentifie) {
-        // TODO 1. Relire le scénario nominal, ses alternatives et la garde du diagramme d’états ; écrire les tests succès/refus de ce parcours.
-        // TODO 2. Résoudre prestataire connecté ; liste nulle invalide, liste vide retire ses plages uniquement.
-        // TODO 3. Valider jour renseigné, heureDebut < heureFin et absence de chevauchement des plages du même jour.
-        // TODO 4. Détecter les rendez-vous acceptés touchés ; refuser une modification incompatible plutôt que les annuler silencieusement.
-        // TODO 5. Remplacer uniquement ses enfants, maintenir les deux côtés de la relation et sauvegarder dans une transaction.
-        // TODO 6. Tester qu’une plage invalide laisse l’ancien planning intact.
-        throw new UnsupportedOperationException("DisponibiliteService.remplacerMesPlages à implémenter");
+    public List<Disponibilite> remplacerMesPlages(
+            List<Disponibilite> plages, String emailAuthentifie) {
+        var a =
+                prestataires
+                        .findByEmail(identite(emailAuthentifie))
+                        .orElseThrow(() -> new AccesInterditException("Prestataire requis"));
+        ReglesPlanning.plagesValides(plages);
+        a = reference(prestataires.findForModification(a.getId()));
+        for (Prestation p :
+                prestations.findByPrestataireIdAndStatutAndDateHeureGreaterThanEqual(
+                        a.getId(), StatutPrestation.ACCEPTEE, LocalDateTime.now()))
+            etat(ReglesPlanning.couvre(plages, p), "Une visite acceptée perdrait sa plage");
+        List<Disponibilite> nouvelles = new ArrayList<>();
+        for (Disponibilite saisie : plages) {
+            Disponibilite d = new Disponibilite();
+            d.setPrestataire(a);
+            d.setJour(saisie.getJour());
+            d.setHeureDebut(saisie.getHeureDebut());
+            d.setHeureFin(saisie.getHeureFin());
+            nouvelles.add(d);
+        }
+        a.getDisponibilites().clear();
+        a.getDisponibilites().addAll(nouvelles);
+        prestataires.saveAndFlush(a);
+        return disponibilites.findByPrestataireId(a.getId());
     }
 }
