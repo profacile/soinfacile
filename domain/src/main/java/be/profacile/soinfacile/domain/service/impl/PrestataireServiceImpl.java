@@ -2,25 +2,27 @@ package be.profacile.soinfacile.domain.service.impl;
 
 import static be.profacile.soinfacile.domain.service.impl.ReglesMetier.*;
 
-import be.profacile.soinfacile.domain.exception.*;
-import be.profacile.soinfacile.domain.model.*;
+import be.profacile.soinfacile.domain.exception.AccesInterditException;
 import be.profacile.soinfacile.domain.model.Prestataire;
 import be.profacile.soinfacile.domain.model.Prestation;
+import be.profacile.soinfacile.domain.model.Profession;
 import be.profacile.soinfacile.domain.repository.PrestataireRepository;
 import be.profacile.soinfacile.domain.repository.PrestationRepository;
 import be.profacile.soinfacile.domain.repository.TypeSoinRepository;
 import be.profacile.soinfacile.domain.repository.ZoneInterventionRepository;
 import be.profacile.soinfacile.domain.service.PrestataireService;
-
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.*;
-import java.time.LocalDate;
-import java.util.*;
-import java.util.List;
-
 /** Service transactionnel des cas d’utilisation UML. */
-@org.springframework.stereotype.Service
+@Service
 @Transactional(readOnly = true)
 public class PrestataireServiceImpl implements PrestataireService {
     private final PrestataireRepository prestataires;
@@ -49,11 +51,7 @@ public class PrestataireServiceImpl implements PrestataireService {
         for (Profession profession : soin.getProfessions()) ids.add(profession.getId());
         if (ids.isEmpty()) return List.of();
         return prestataires
-                .rechercherEligibles(
-                        ids,
-                        codePostal,
-                        org.springframework.data.domain.PageRequest.of(
-                                page, taille, org.springframework.data.domain.Sort.by("id")))
+                .rechercherEligibles(ids, codePostal, PageRequest.of(page, taille, Sort.by("id")))
                 .getContent();
     }
 

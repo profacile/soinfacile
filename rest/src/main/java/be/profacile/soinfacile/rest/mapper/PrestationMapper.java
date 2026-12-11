@@ -1,10 +1,10 @@
 package be.profacile.soinfacile.rest.mapper;
 
-import be.profacile.soinfacile.domain.model.*;
+
 import be.profacile.soinfacile.domain.model.Prestation;
 import be.profacile.soinfacile.rest.dto.request.CreationPrestationRequest;
+import be.profacile.soinfacile.rest.dto.response.CloturePrestationResponse;
 import be.profacile.soinfacile.rest.dto.response.PrestationResponse;
-
 import org.springframework.stereotype.Component;
 
 /** Mapping REST pur : DTO ↔ entité, sans accès à la base. */
@@ -32,9 +32,8 @@ public class PrestationMapper {
                 entity.getTypeSoin() == null ? null : entity.getTypeSoin().getId());
     }
 
-    public be.profacile.soinfacile.rest.dto.response.CloturePrestationResponse toClotureResponse(
-            Prestation entity) {
-        return new be.profacile.soinfacile.rest.dto.response.CloturePrestationResponse(
+    public CloturePrestationResponse toClotureResponse(Prestation entity) {
+        return new CloturePrestationResponse(
                 entity.getId(), entity.getStatut(), entity.getNotePassage());
     }
 }

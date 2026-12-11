@@ -1,8 +1,7 @@
 package be.profacile.soinfacile.rest.mapper;
 
-import be.profacile.soinfacile.domain.model.*;
+import be.profacile.soinfacile.domain.model.Profession;
 import be.profacile.soinfacile.rest.dto.response.ProfessionResponse;
-
 import org.springframework.stereotype.Component;
 
 @Component

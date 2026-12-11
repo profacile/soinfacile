@@ -1,8 +1,7 @@
 package be.profacile.soinfacile.rest.dto.response;
 
-import be.profacile.soinfacile.domain.model.*;
-
-import java.time.*;
+import be.profacile.soinfacile.domain.model.StatutPrestation;
+import java.time.LocalDateTime;
 
 /** Contrat de sortie explicite : aucune entité JPA ni donnée d’authentification. */
 public record PrestationResponse(
@@ -13,4 +12,5 @@ public record PrestationResponse(
         boolean annulationTardive,
         Long patientId,
         Long prestataireId,
-        Long typeSoinId) {}
+        Long typeSoinId
+) {}

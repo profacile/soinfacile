@@ -2,10 +2,12 @@ package be.profacile.soinfacile.domain.service.impl;
 
 import static be.profacile.soinfacile.domain.service.impl.ReglesMetier.*;
 
-import be.profacile.soinfacile.domain.exception.*;
-import be.profacile.soinfacile.domain.model.*;
+import be.profacile.soinfacile.domain.exception.AccesInterditException;
 import be.profacile.soinfacile.domain.model.Prescription;
+import be.profacile.soinfacile.domain.model.Prestataire;
 import be.profacile.soinfacile.domain.model.Prestation;
+import be.profacile.soinfacile.domain.model.StatutCompte;
+import be.profacile.soinfacile.domain.model.StatutPrestation;
 import be.profacile.soinfacile.domain.repository.DisponibiliteRepository;
 import be.profacile.soinfacile.domain.repository.PatientRepository;
 import be.profacile.soinfacile.domain.repository.PrescriptionRepository;
@@ -15,15 +17,14 @@ import be.profacile.soinfacile.domain.repository.ProfessionRepository;
 import be.profacile.soinfacile.domain.repository.TypeSoinRepository;
 import be.profacile.soinfacile.domain.repository.ZoneInterventionRepository;
 import be.profacile.soinfacile.domain.service.PrestationService;
-
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Objects;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.*;
-import java.util.*;
-import java.util.List;
-
 /** Service transactionnel des cas d’utilisation UML. */
-@org.springframework.stereotype.Service
+@Service
 @Transactional(readOnly = true)
 public class PrestationServiceImpl implements PrestationService {
     private final PrestationRepository prestations;

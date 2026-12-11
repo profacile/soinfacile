@@ -1,10 +1,10 @@
 package be.profacile.soinfacile.rest.mapper;
 
-import be.profacile.soinfacile.domain.model.*;
+
 import be.profacile.soinfacile.domain.model.Disponibilite;
 import be.profacile.soinfacile.rest.dto.request.PlageDisponibiliteRequest;
 import be.profacile.soinfacile.rest.dto.response.DisponibiliteResponse;
-
+import java.util.List;
 import org.springframework.stereotype.Component;
 
 /** Mapping REST pur : DTO ↔ entité, sans accès à la base. */
@@ -20,8 +20,7 @@ public class DisponibiliteMapper {
         return entity;
     }
 
-    public java.util.List<Disponibilite> toEntities(
-            java.util.List<PlageDisponibiliteRequest> requests) {
+    public List<Disponibilite> toEntities(List<PlageDisponibiliteRequest> requests) {
         if (requests == null) throw new IllegalArgumentException("Plages requises");
         return requests.stream().map(this::toEntity).toList();
     }

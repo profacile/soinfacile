@@ -1,8 +1,8 @@
 package be.profacile.soinfacile.rest.dto.response;
 
-import be.profacile.soinfacile.domain.model.*;
 
-import java.time.*;
+
+import java.util.List;
 
 /** Contrat de sortie explicite : aucune entité JPA ni donnée d’authentification. */
 public record TypeSoinResponse(
@@ -10,4 +10,5 @@ public record TypeSoinResponse(
         String libelle,
         boolean prescriptionRequise,
         int dureeMinutes,
-        java.util.List<Long> professionIds) {}
+        List<Long> professionIds
+) {}

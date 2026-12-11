@@ -1,6 +1,8 @@
 package be.profacile.soinfacile.config;
 
-import org.springframework.context.annotation.*;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
@@ -18,7 +20,7 @@ public class ApiSecurityConfiguration {
                 .authorizeHttpRequests(
                         auth ->
                                 auth.requestMatchers(
-                                                org.springframework.http.HttpMethod.GET,
+                                                HttpMethod.GET,
                                                 "/api/professions",
                                                 "/api/types-soins",
                                                 "/api/prestataires")

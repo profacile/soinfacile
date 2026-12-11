@@ -2,21 +2,17 @@ package be.profacile.soinfacile.domain.service.impl;
 
 import static be.profacile.soinfacile.domain.service.impl.ReglesMetier.*;
 
-import be.profacile.soinfacile.domain.exception.*;
-import be.profacile.soinfacile.domain.model.*;
+import be.profacile.soinfacile.domain.exception.AccesInterditException;
 import be.profacile.soinfacile.domain.model.Profession;
 import be.profacile.soinfacile.domain.repository.AdministrateurRepository;
 import be.profacile.soinfacile.domain.repository.ProfessionRepository;
 import be.profacile.soinfacile.domain.service.ProfessionService;
-
+import java.util.List;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.*;
-import java.util.*;
-import java.util.List;
-
 /** Service transactionnel des cas d’utilisation UML. */
-@org.springframework.stereotype.Service
+@Service
 @Transactional(readOnly = true)
 public class ProfessionServiceImpl implements ProfessionService {
     private final ProfessionRepository professions;

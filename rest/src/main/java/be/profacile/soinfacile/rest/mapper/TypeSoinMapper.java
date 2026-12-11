@@ -1,10 +1,9 @@
 package be.profacile.soinfacile.rest.mapper;
 
-import be.profacile.soinfacile.domain.model.*;
+import be.profacile.soinfacile.domain.model.Profession;
 import be.profacile.soinfacile.domain.model.TypeSoin;
 import be.profacile.soinfacile.rest.dto.request.CreationTypeSoinRequest;
 import be.profacile.soinfacile.rest.dto.response.TypeSoinResponse;
-
 import org.springframework.stereotype.Component;
 
 /** Mapping REST pur : DTO ↔ entité, sans accès à la base. */

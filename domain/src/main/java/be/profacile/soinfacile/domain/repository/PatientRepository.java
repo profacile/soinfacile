@@ -1,10 +1,10 @@
 package be.profacile.soinfacile.domain.repository;
 
 import be.profacile.soinfacile.domain.model.Patient;
-
-import org.springframework.data.jpa.repository.JpaRepository;
-
 import java.util.Optional;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface PatientRepository extends JpaRepository<Patient, Long> {
     Optional<Patient> findByEmail(String value);
@@ -14,13 +14,10 @@ public interface PatientRepository extends JpaRepository<Patient, Long> {
      * explicite, testé sur H2 ; compatible avec SELECT FOR UPDATE de PostgreSQL. Le verrou JPA du
      * sous-type JOINED ne produisait pas FOR UPDATE sur ce moteur.
      */
-    @org.springframework.data.jpa.repository.Query(
-            value = "select id from utilisateur where id = :id for update",
-            nativeQuery = true)
-    java.util.Optional<Long> verrouillerCompte(
-            @org.springframework.data.repository.query.Param("id") Long id);
+    @Query(value = "select id from utilisateur where id = :id for update", nativeQuery = true)
+    Optional<Long> verrouillerCompte(@Param("id") Long id);
 
-    default java.util.Optional<Patient> findForModification(Long id) {
+    default Optional<Patient> findForModification(Long id) {
         return verrouillerCompte(id).flatMap(this::findById);
     }
 }

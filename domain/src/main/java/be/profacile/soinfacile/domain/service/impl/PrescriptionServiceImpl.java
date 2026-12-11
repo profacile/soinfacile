@@ -2,22 +2,20 @@ package be.profacile.soinfacile.domain.service.impl;
 
 import static be.profacile.soinfacile.domain.service.impl.ReglesMetier.*;
 
-import be.profacile.soinfacile.domain.exception.*;
-import be.profacile.soinfacile.domain.model.*;
+import be.profacile.soinfacile.domain.exception.AccesInterditException;
 import be.profacile.soinfacile.domain.model.Prescription;
+import be.profacile.soinfacile.domain.model.Prestation;
 import be.profacile.soinfacile.domain.repository.PatientRepository;
 import be.profacile.soinfacile.domain.repository.PrescriptionRepository;
 import be.profacile.soinfacile.domain.repository.PrestataireRepository;
 import be.profacile.soinfacile.domain.repository.PrestationRepository;
 import be.profacile.soinfacile.domain.service.PrescriptionService;
-
+import java.util.Objects;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.*;
-import java.util.*;
-
 /** Service transactionnel des cas d’utilisation UML. */
-@org.springframework.stereotype.Service
+@Service
 @Transactional(readOnly = true)
 public class PrescriptionServiceImpl implements PrescriptionService {
     private final PrescriptionRepository prescriptions;

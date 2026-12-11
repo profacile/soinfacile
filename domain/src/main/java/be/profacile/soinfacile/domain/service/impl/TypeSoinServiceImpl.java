@@ -2,23 +2,21 @@ package be.profacile.soinfacile.domain.service.impl;
 
 import static be.profacile.soinfacile.domain.service.impl.ReglesMetier.*;
 
-import be.profacile.soinfacile.domain.exception.*;
-import be.profacile.soinfacile.domain.model.*;
+import be.profacile.soinfacile.domain.exception.AccesInterditException;
+import be.profacile.soinfacile.domain.model.Profession;
 import be.profacile.soinfacile.domain.model.TypeSoin;
 import be.profacile.soinfacile.domain.repository.AdministrateurRepository;
 import be.profacile.soinfacile.domain.repository.ProfessionRepository;
 import be.profacile.soinfacile.domain.repository.TypeSoinRepository;
 import be.profacile.soinfacile.domain.service.TypeSoinService;
-
-import org.springframework.transaction.annotation.Transactional;
-
-import java.time.*;
-import java.util.*;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /** Service transactionnel des cas d’utilisation UML. */
-@org.springframework.stereotype.Service
+@Service
 @Transactional(readOnly = true)
 public class TypeSoinServiceImpl implements TypeSoinService {
     private final TypeSoinRepository typesSoins;

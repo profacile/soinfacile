@@ -1,6 +1,8 @@
 package be.profacile.soinfacile.domain.model;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Entity;
+import jakarta.persistence.PrimaryKeyJoinColumn;
+import jakarta.persistence.Table;
 
 /** Mapping du contrat UML : voir docs/sprint-2.md. */
 @Entity
