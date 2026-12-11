@@ -1,32 +1,47 @@
 package be.profacile.soinfacile.domain.service.impl;
 
+import static be.profacile.soinfacile.domain.service.impl.ReglesMetier.*;
+
+import be.profacile.soinfacile.domain.exception.*;
+import be.profacile.soinfacile.domain.model.*;
 import be.profacile.soinfacile.domain.model.Prestataire;
-import be.profacile.soinfacile.domain.service.AdministrateurService;
 import be.profacile.soinfacile.domain.repository.AdministrateurRepository;
 import be.profacile.soinfacile.domain.repository.PrestataireRepository;
+import be.profacile.soinfacile.domain.service.AdministrateurService;
+
 import org.springframework.transaction.annotation.Transactional;
 
-/** Exercice : remplacer les TODO par le comportement des scénarios UML. */
+import java.time.*;
+import java.util.*;
+
+/** Service transactionnel des cas d’utilisation UML. */
 @org.springframework.stereotype.Service
 @Transactional(readOnly = true)
 public class AdministrateurServiceImpl implements AdministrateurService {
     private final AdministrateurRepository administrateurs;
     private final PrestataireRepository prestataires;
 
-    public AdministrateurServiceImpl(AdministrateurRepository administrateurs, PrestataireRepository prestataires) {
+    public AdministrateurServiceImpl(
+            AdministrateurRepository administrateurs, PrestataireRepository prestataires) {
         this.administrateurs = administrateurs;
         this.prestataires = prestataires;
     }
 
-    // Contrat de référence : AdministrateurServiceExerciceTest (-Pexercices-services).
     // UML : États compte EN_ATTENTE → VALIDE / validation manuelle.
     @Override
     @Transactional
     public Prestataire validerPrestataire(Long id, String emailAuthentifie) {
-        // TODO 1. Relire le scénario nominal, ses alternatives et la garde du diagramme d’états ; écrire les tests succès/refus de ce parcours.
-        // TODO 2. Vérifier administrateur depuis principal ; charger prestataire.
-        // TODO 3. Exiger EN_ATTENTE ; vérifier manuellement profession et numéro professionnel selon le scénario.
-        // TODO 4. Passer à VALIDE et sauvegarder ; ne pas simuler une vérification réglementaire automatique.
-        throw new UnsupportedOperationException("AdministrateurService.validerPrestataire à implémenter");
+        administrateurs
+                .findByEmail(identite(emailAuthentifie))
+                .orElseThrow(() -> new AccesInterditException("Administrateur requis"));
+        Prestataire a = reference(prestataires.findForModification(idValide(id)));
+        etat(a.getStatutCompte() == StatutCompte.EN_ATTENTE, "Compte déjà traité");
+        exiger(
+                a.getProfession() != null
+                        && a.getNumeroProfessionnel() != null
+                        && !a.getNumeroProfessionnel().isBlank(),
+                "Profession et numéro professionnel requis");
+        a.setStatutCompte(StatutCompte.VALIDE);
+        return prestataires.saveAndFlush(a);
     }
 }

@@ -1,11 +1,19 @@
 package be.profacile.soinfacile.domain.service.impl;
 
+import static be.profacile.soinfacile.domain.service.impl.ReglesMetier.*;
+
+import be.profacile.soinfacile.domain.exception.*;
+import be.profacile.soinfacile.domain.model.*;
 import be.profacile.soinfacile.domain.model.Patient;
-import be.profacile.soinfacile.domain.service.PatientService;
 import be.profacile.soinfacile.domain.repository.PatientRepository;
+import be.profacile.soinfacile.domain.service.PatientService;
+
 import org.springframework.transaction.annotation.Transactional;
 
-/** Exercice : remplacer les TODO par le comportement des scénarios UML. */
+import java.time.*;
+import java.util.*;
+
+/** Service transactionnel des cas d’utilisation UML. */
 @org.springframework.stereotype.Service
 @Transactional(readOnly = true)
 public class PatientServiceImpl implements PatientService {
@@ -15,27 +23,35 @@ public class PatientServiceImpl implements PatientService {
         this.patients = patients;
     }
 
-    // Contrat de référence : PatientServiceExerciceTest (-Pexercices-services).
     // UML : UC profil patient / accès aux seules données personnelles.
     @Override
     public Patient consulterMonProfil(String emailAuthentifie) {
-        // TODO 1. Relire le scénario nominal, ses alternatives et la garde du diagramme d’états ; écrire les tests succès/refus de ce parcours.
-        // TODO 2. Résoudre patients.findByEmail(emailAuthentifie) à partir du principal ; refuser tout autre rôle.
-        // TODO 3. Retourner uniquement son profil au mapper ; aucun hash de mot de passe ni donnée d’autrui.
-        throw new UnsupportedOperationException("PatientService.consulterMonProfil à implémenter");
+        return patients.findByEmail(identite(emailAuthentifie))
+                .orElseThrow(() -> new AccesInterditException("Patient requis"));
     }
 
-    // Contrat de référence : PatientServiceExerciceTest (-Pexercices-services).
     // UML : Activité mise à jour des coordonnées / PATCH.
     @Override
     @Transactional
     public Patient modifierMonProfil(Patient donnees, String emailAuthentifie) {
-        // TODO : donnees vient du mapper REST ; vérifier ses champs métier. Les relations sont chargées via les identifiants séparés, jamais acceptées aveuglément.
-        // TODO 1. Relire le scénario nominal, ses alternatives et la garde du diagramme d’états ; écrire les tests succès/refus de ce parcours.
-        // TODO 2. Réutiliser consulterMonProfil ; valider donnees non nulle.
-        // TODO 3. Pour les champs non nuls : noms non blancs (80), adresseSoins (255), code postal de 4 chiffres, contact (150), téléphone (20).
-        // TODO 4. Null conserve les valeurs ; ne pas modifier id, rôle, email ou hash via cette donnees.
-        // TODO 5. Valider avant mutation puis sauvegarder ; tester qu’un patient A ne peut pas modifier B.
-        throw new UnsupportedOperationException("PatientService.modifierMonProfil à implémenter");
+        Patient acteur = consulterMonProfil(emailAuthentifie);
+        exiger(donnees != null, "Profil requis");
+        if (donnees.getNom() != null) texte(donnees.getNom(), 80);
+        if (donnees.getPrenom() != null) texte(donnees.getPrenom(), 80);
+        if (donnees.getAdresseSoins() != null) texte(donnees.getAdresseSoins(), 255);
+        if (donnees.getCodePostal() != null)
+            exiger(donnees.getCodePostal().matches("[0-9]{4}"), "Code postal invalide");
+        facultatif(donnees.getPersonneContact(), 150);
+        facultatif(donnees.getTelephone(), 20);
+        Patient cible = reference(patients.findForModification(acteur.getId()));
+        if (donnees.getNom() != null) cible.setNom(donnees.getNom().strip());
+        if (donnees.getPrenom() != null) cible.setPrenom(donnees.getPrenom().strip());
+        if (donnees.getAdresseSoins() != null)
+            cible.setAdresseSoins(donnees.getAdresseSoins().strip());
+        if (donnees.getCodePostal() != null) cible.setCodePostal(donnees.getCodePostal());
+        if (donnees.getPersonneContact() != null)
+            cible.setPersonneContact(donnees.getPersonneContact().strip());
+        if (donnees.getTelephone() != null) cible.setTelephone(donnees.getTelephone().strip());
+        return patients.saveAndFlush(cible);
     }
 }
