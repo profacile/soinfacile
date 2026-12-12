@@ -2,6 +2,25 @@ package be.profacile.soinfacile.rest.mapper;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import be.profacile.soinfacile.rest.controller.DisponibiliteController;
+import be.profacile.soinfacile.rest.controller.PlanningController;
+import be.profacile.soinfacile.rest.controller.PrestataireController;
+import be.profacile.soinfacile.rest.controller.PrestationController;
+import be.profacile.soinfacile.rest.controller.ProfessionController;
+import be.profacile.soinfacile.rest.controller.TypeSoinController;
+import be.profacile.soinfacile.rest.controller.ValidationPrestataireController;
+import be.profacile.soinfacile.rest.dto.response.DisponibiliteResponse;
+import be.profacile.soinfacile.rest.dto.response.PatientResponse;
+import be.profacile.soinfacile.rest.dto.response.PrescriptionResponse;
+import be.profacile.soinfacile.rest.dto.response.PrestataireResponse;
+import be.profacile.soinfacile.rest.dto.response.PrestationResponse;
+import be.profacile.soinfacile.rest.dto.response.ProfessionResponse;
+import be.profacile.soinfacile.rest.dto.response.TypeSoinResponse;
+import be.profacile.soinfacile.rest.dto.response.UtilisateurResponse;
+import be.profacile.soinfacile.rest.dto.response.ZoneInterventionResponse;
+
+import jakarta.persistence.Entity;
+
 import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
@@ -11,15 +30,22 @@ class ArchitectureRestTest {
     void transportSansAccesDirectALaBase() throws Exception {
         for (Class<?> classe :
                 new Class<?>[] {
-                    be.profacile.soinfacile.rest.mapper.DisponibiliteMapper.class,
-                    be.profacile.soinfacile.rest.mapper.PatientMapper.class,
-                    be.profacile.soinfacile.rest.mapper.PrescriptionMapper.class,
-                    be.profacile.soinfacile.rest.mapper.PrestataireMapper.class,
-                    be.profacile.soinfacile.rest.mapper.PrestationMapper.class,
-                    be.profacile.soinfacile.rest.mapper.ProfessionMapper.class,
-                    be.profacile.soinfacile.rest.mapper.TypeSoinMapper.class,
-                    be.profacile.soinfacile.rest.mapper.UtilisateurMapper.class,
-                    be.profacile.soinfacile.rest.mapper.ZoneInterventionMapper.class
+                    ProfessionController.class,
+                    TypeSoinController.class,
+                    PrestataireController.class,
+                    ValidationPrestataireController.class,
+                    PlanningController.class,
+                    DisponibiliteController.class,
+                    PrestationController.class,
+                    DisponibiliteMapper.class,
+                    PatientMapper.class,
+                    PrescriptionMapper.class,
+                    PrestataireMapper.class,
+                    PrestationMapper.class,
+                    ProfessionMapper.class,
+                    TypeSoinMapper.class,
+                    UtilisateurMapper.class,
+                    ZoneInterventionMapper.class
                 }) {
             try (var source =
                     classe.getResourceAsStream(
@@ -39,15 +65,15 @@ class ArchitectureRestTest {
     void reponsesSansEntitesNiSecrets() {
         for (Class<?> dto :
                 new Class<?>[] {
-                    be.profacile.soinfacile.rest.dto.response.DisponibiliteResponse.class,
-                    be.profacile.soinfacile.rest.dto.response.PatientResponse.class,
-                    be.profacile.soinfacile.rest.dto.response.PrescriptionResponse.class,
-                    be.profacile.soinfacile.rest.dto.response.PrestataireResponse.class,
-                    be.profacile.soinfacile.rest.dto.response.PrestationResponse.class,
-                    be.profacile.soinfacile.rest.dto.response.ProfessionResponse.class,
-                    be.profacile.soinfacile.rest.dto.response.TypeSoinResponse.class,
-                    be.profacile.soinfacile.rest.dto.response.UtilisateurResponse.class,
-                    be.profacile.soinfacile.rest.dto.response.ZoneInterventionResponse.class
+                    DisponibiliteResponse.class,
+                    PatientResponse.class,
+                    PrescriptionResponse.class,
+                    PrestataireResponse.class,
+                    PrestationResponse.class,
+                    ProfessionResponse.class,
+                    TypeSoinResponse.class,
+                    UtilisateurResponse.class,
+                    ZoneInterventionResponse.class
                 }) {
             assertTrue(dto.isRecord());
             for (var composant : dto.getRecordComponents()) {
@@ -55,8 +81,7 @@ class ArchitectureRestTest {
                 for (String interdit :
                         new String[] {"motdepasse", "password", "cheminchiffre", "consignesacces"})
                     assertFalse(nom.contains(interdit), dto.getSimpleName() + "." + nom);
-                assertFalse(
-                        composant.getType().isAnnotationPresent(jakarta.persistence.Entity.class));
+                assertFalse(composant.getType().isAnnotationPresent(Entity.class));
                 assertFalse(
                         composant
                                 .getGenericType()

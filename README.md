@@ -26,10 +26,14 @@ Installer JDK 25 et définir `JAVA_HOME`, puis :
 
 Tous les tests du socle et des services sont exécutés par défaut. Les anciens `*ExerciceTest` restent des contrats de régression actifs. Sous Linux/macOS : `sh mvnw clean install`.
 
+## Contrôleurs PFD-88 / PFD-89
+
+Les référentiels, la recherche, la validation des prestataires, le planning, les disponibilités et les demandes/décisions HTTP sont raccordés aux services. Voir [routes, exemples et tests](docs/PFD-89-api.md).
+
 ## Continuer le sprint
 
 Brancher les contrôleurs restants sur les interfaces de services et les mappers, puis ajouter leur recette HTTP. Ne pas injecter les repositories dans un contrôleur ou un mapper. Les règles et transitions sont déjà vérifiées dans les services. Le [guide](docs/services-sprint-3.md) donne les signatures et routes attendues.
 
 Pour lancer le serveur hors des tests, configurer un émetteur JWT réel (`JWT_ISSUER_URI`) et la base selon le guide. Les tests autonomes ne nécessitent aucune donnée ou clé réelle. La recette de déploiement et les intégrations externes restent distinctes des tests H2.
 
-Branche de correction : `profacile-correction`, PR vers `develop` à relire avant fusion.
+Branche de correction PFD-89 : `feature-profacile-PFD-89`, PR vers `develop` à relire avant fusion.

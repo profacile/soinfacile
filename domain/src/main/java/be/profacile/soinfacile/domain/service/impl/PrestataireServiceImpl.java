@@ -11,15 +11,17 @@ import be.profacile.soinfacile.domain.repository.PrestationRepository;
 import be.profacile.soinfacile.domain.repository.TypeSoinRepository;
 import be.profacile.soinfacile.domain.repository.ZoneInterventionRepository;
 import be.profacile.soinfacile.domain.service.PrestataireService;
+
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 /** Service transactionnel des cas d’utilisation UML. */
 @Service
@@ -51,7 +53,10 @@ public class PrestataireServiceImpl implements PrestataireService {
         for (Profession profession : soin.getProfessions()) ids.add(profession.getId());
         if (ids.isEmpty()) return List.of();
         return prestataires
-                .rechercherEligibles(ids, codePostal, PageRequest.of(page, taille, Sort.by("id")))
+                .rechercherEligibles(
+                        ids,
+                        codePostal,
+                        PageRequest.of(page, taille, Sort.by("nom", "prenom", "id")))
                 .getContent();
     }
 

@@ -10,6 +10,10 @@ Les entités, repositories et services appartiennent à **domain**. Les DTO, map
 
 Le mapper copie uniquement les champs de saisie autorisés. Les identifiants de relations sont passés séparément au service, qui charge les vraies références, contrôle l’acteur et fixe états/dates serveur. Il ne fait jamais un `save` aveugle de l’objet du JSON. Le contrôleur injecte une **interface** de service et le mapper, jamais un repository. Pour les actions simples (statut, note, code postal), il transmet des scalaires validés au service.
 
+## Livraison PFD-88 / PFD-89
+
+Les routes des référentiels, de recherche/validation des prestataires, du planning, des disponibilités, de création/liste des demandes et d’acceptation/refus sont désormais livrées sur cette branche. Voir [le contrat actualisé](PFD-89-api.md) pour le périmètre précis, les DTO enrichis de Loïc et les tests. Les autres contrôleurs ci-dessous restent à réaliser.
+
 ## Travail livré et travail à faire
 
 Tous les contrats actuels de services sont implémentés. Les contrôleurs déjà présents sont conservés. Les dépendances HTTP/validation, la traduction des exceptions en 400/403/404/409 et le resource server JWT sont câblés. Le travail de développement restant du sprint consiste à brancher les **contrôleurs métier manquants**, puis écrire leurs tests HTTP avec succès, validation, absence de jeton, mauvais acteur et transitions interdites. Aucun contrôleur factice ne renvoie un succès artificiel.
@@ -47,7 +51,7 @@ La prescription est une métadonnée **fictive** dans cette livraison : `referen
 | `CreationPrestationRequest` | `PrestationMapper` |
 | `CreationTypeSoinRequest` | `TypeSoinMapper` |
 
-Les Response DTO sont dans `rest.dto.response`, avec des champs scalaires et des identifiants de relations. Aucune entité JPA ni hash ne doit être sérialisé par un contrôleur. Les mappers ne chargent pas eux-mêmes les relations ; les requêtes des services chargent les collections nécessaires. Ne pas réactiver Open Session in View pour contourner un chargement manquant.
+Les Response DTO sont dans `rest.dto.response`, avec des champs scalaires, des identifiants de relations et, pour les réponses PFD-88 de Loïc, des DTO de professions imbriqués. Aucune entité JPA ni hash ne doit être sérialisé par un contrôleur. Les mappers ne chargent pas eux-mêmes les relations ; les requêtes des services chargent les collections nécessaires. Ne pas réactiver Open Session in View pour contourner un chargement manquant.
 
 Pour PATCH, null signifie **inchangé**. Formation et Adresse ont des primitives JPA : utiliser `toModifications(request)` puis passer les wrappers facultatifs séparément à la signature du service (`dureeHeures`, ou `surfaceM2`, `nbPieces`, `animaux`). Leurs valeurs absentes ne doivent pas devenir 0/false. Les identifiants, rôles, mots de passe et propriétaires ne font pas partie des modifications publiques.
 

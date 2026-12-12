@@ -1,11 +1,13 @@
 package be.profacile.soinfacile.rest.dto.response;
 
-
-
-/** Contrat de sortie explicite : aucune entité JPA ni donnée d’authentification. */
+/**
+ * Réponse HTTP : profil public limité d'un prestataire (ni email, ni mot de passe, ni numéro
+ * professionnel).
+ */
 public record PrestataireResponse(
         Long id,
         String nom,
         String prenom,
-        Long professionId
+        String profession,
+        String statutCompte
 ) {}

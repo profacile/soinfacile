@@ -1,8 +1,6 @@
 package be.profacile.soinfacile.rest.dto.response;
 
-
-
-/** Contrat de sortie explicite : aucune entité JPA ni donnée d’authentification. */
+/** Réponse HTTP : profession du référentiel (identifiant et libellé uniquement). */
 public record ProfessionResponse(
         Long id,
         String libelle

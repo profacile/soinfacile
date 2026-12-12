@@ -1,14 +1,12 @@
 package be.profacile.soinfacile.rest.dto.response;
 
-
-
 import java.util.List;
 
-/** Contrat de sortie explicite : aucune entité JPA ni donnée d’authentification. */
+/** Réponse HTTP : type de soin du catalogue avec les professions autorisées. */
 public record TypeSoinResponse(
         Long id,
         String libelle,
-        boolean prescriptionRequise,
         int dureeMinutes,
-        List<Long> professionIds
+        boolean prescriptionRequise,
+        List<ProfessionResponse> professions
 ) {}

@@ -1,0 +1,49 @@
+# Définir les jetons et identifiants dans un environnement HTTP privé, non committé.
+@baseUrl = http://localhost:8080
+
+### Référentiel public
+GET {{baseUrl}}/api/types-soins
+
+### Recherche publique
+GET {{baseUrl}}/api/prestataires?typeSoinId={{typeSoinId}}&codePostal=1000&page=0&taille=10
+
+### Disponibilités du prestataire connecté
+PUT {{baseUrl}}/api/mes-disponibilites
+Authorization: Bearer {{jetonPrestataire}}
+Content-Type: application/json
+
+{"plages":[{"jour":"LUNDI","heureDebut":"09:00","heureFin":"17:00"}]}
+
+### Création patient : choisir un lundi futur dans une plage disponible
+POST {{baseUrl}}/api/prestations
+Authorization: Bearer {{jetonPatient}}
+Content-Type: application/json
+
+{
+  "prestataireId": {{prestataireId}},
+  "typeSoinId": {{typeSoinId}},
+  "dateHeure": "{{dateHeureFuture}}",
+  "prescription": {"nomFichier":"exemple-fictif.pdf","referenceStockageProtege":"fictif:demo"}
+}
+
+> {% client.global.set("prestationId", response.body.id); %}
+
+### Accepter en tant que destinataire
+POST {{baseUrl}}/api/prestations/{{prestationId}}/acceptation
+Authorization: Bearer {{jetonPrestataire}}
+
+### Refuser une AUTRE demande encore DEMANDEE
+POST {{baseUrl}}/api/prestations/{{autreDemandeId}}/refus
+Authorization: Bearer {{jetonPrestataire}}
+
+### Planning privé
+GET {{baseUrl}}/api/mon-planning?debut={{dateDebut}}&fin={{dateFin}}
+Authorization: Bearer {{jetonPrestataire}}
+
+### Mes demandes
+GET {{baseUrl}}/api/mes-prestations
+Authorization: Bearer {{jetonPatient}}
+
+### Validation manuelle d'un compte EN_ATTENTE
+POST {{baseUrl}}/api/prestataires/{{prestataireEnAttenteId}}/validation
+Authorization: Bearer {{jetonAdmin}}
