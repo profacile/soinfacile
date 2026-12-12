@@ -1,14 +1,19 @@
 package be.profacile.soinfacile.rest.mapper;
 
-import be.profacile.soinfacile.rest.dto.request.*;
-import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
-class ModificationPatientMapperContratTest {
+
+import be.profacile.soinfacile.rest.dto.request.*;
+
+import org.junit.jupiter.api.Test;
+
+class PatientMapperContratTest {
 
     @Test
     void leMappingConserveLaSaisieSansCreerIdentiteNiDroits() {
-        var request = new ModificationPatientRequest("Exemple", "Exemple", "Exemple", "1000", "Exemple", "Exemple");
-        var entity = new ModificationPatientMapper().toEntity(request);
+        var request =
+                new ModificationPatientRequest(
+                        "Exemple", "Exemple", "Exemple", "1000", "Exemple", "Exemple");
+        var entity = new PatientMapper().toEntity(request);
         assertEquals(request.prenom(), entity.getPrenom());
         assertEquals(request.adresseSoins(), entity.getAdresseSoins());
         assertEquals(request.codePostal(), entity.getCodePostal());

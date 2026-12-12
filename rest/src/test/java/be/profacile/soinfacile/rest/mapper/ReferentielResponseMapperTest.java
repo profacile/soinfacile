@@ -7,9 +7,11 @@ import be.profacile.soinfacile.domain.model.Profession;
 import be.profacile.soinfacile.domain.model.StatutCompte;
 import be.profacile.soinfacile.domain.model.TypeSoin;
 import be.profacile.soinfacile.rest.dto.response.PrestataireResponse;
+
+import org.junit.jupiter.api.Test;
+
 import java.util.Arrays;
 import java.util.Set;
-import org.junit.jupiter.api.Test;
 
 /** Données fictives uniquement. */
 class ReferentielResponseMapperTest {
@@ -61,8 +63,12 @@ class ReferentielResponseMapperTest {
         assertEquals("Exemple", r.nom());
         assertEquals("Infirmier fictif", r.profession());
         assertEquals("VALIDE", r.statutCompte());
-        // La réponse ne contient structurellement ni email, ni mot de passe, ni numéro professionnel.
-        var champs = Arrays.stream(PrestataireResponse.class.getRecordComponents()).map(c -> c.getName()).toList();
+        // La réponse ne contient structurellement ni email, ni mot de passe, ni numéro
+        // professionnel.
+        var champs =
+                Arrays.stream(PrestataireResponse.class.getRecordComponents())
+                        .map(c -> c.getName())
+                        .toList();
         assertFalse(champs.contains("email"));
         assertFalse(champs.contains("motDePasse"));
         assertFalse(champs.contains("numeroProfessionnel"));
