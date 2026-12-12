@@ -1,0 +1,46 @@
+### Variables : ne pas committer de mot de passe ni de jeton
+@base = http://127.0.0.1:8080
+@tokenPatient = A_RENSEIGNER_LOCALEMENT
+@tokenPrestataire = A_RENSEIGNER_LOCALEMENT
+@prestataireId = 1
+@typeSoinId = 1
+@prestationId = 1
+
+### Login : remplacer le mot de passe uniquement dans une copie locale
+POST {{base}}/api/auth/login
+Content-Type: application/json
+
+{"email":"patient@example.invalid","motDePasse":"A_RENSEIGNER_LOCALEMENT"}
+
+### Référentiel public
+GET {{base}}/api/types-soins
+
+### Compte prestataire pour obtenir son vrai identifiant
+GET {{base}}/api/mon-compte
+Authorization: Bearer {{tokenPrestataire}}
+
+### Adapter la date : future et dans les disponibilités
+POST {{base}}/api/prestations
+Authorization: Bearer {{tokenPatient}}
+Content-Type: application/json
+
+{"prestataireId":{{prestataireId}},"typeSoinId":{{typeSoinId}},"dateHeure":"2027-01-05T10:00:00","remarques":"Fictif","prescription":{"nomFichier":"demo-fictif.pdf","referenceStockageProtege":"fictif:demo"}}
+
+### Accepter
+POST {{base}}/api/prestations/{{prestationId}}/acceptation
+Authorization: Bearer {{tokenPrestataire}}
+
+### Métadonnées privées, aucun document réel
+GET {{base}}/api/prestations/{{prestationId}}/prescription
+Authorization: Bearer {{tokenPatient}}
+
+### Clôture : uniquement une fois l'heure de début atteinte
+POST {{base}}/api/prestations/{{prestationId}}/cloture
+Authorization: Bearer {{tokenPrestataire}}
+Content-Type: application/json
+
+{"notePassage":"Note strictement fictive"}
+
+### Alternative avant le début : annuler (pas après clôture)
+POST {{base}}/api/prestations/{{prestationId}}/annulation
+Authorization: Bearer {{tokenPatient}}

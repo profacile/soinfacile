@@ -12,8 +12,10 @@ import be.profacile.soinfacile.domain.service.impl.*;
 
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 
 import java.time.*;
+import java.time.Clock;
 import java.util.*;
 
 /** Contrat de régression métier, exécuté dans le build standard. */
@@ -36,7 +38,8 @@ class PrestationServiceExerciceTest {
                     professions,
                     disponibilites,
                     zones,
-                    prescriptions);
+                    prescriptions,
+                    Clock.systemDefaultZone());
 
     @Test
     void annulationAvantVisiteMoins24hTardive() {
@@ -46,12 +49,8 @@ class PrestationServiceExerciceTest {
         p.setPatient(u);
         p.setDateHeure(LocalDateTime.now().plusHours(12));
         when(prestations.findById(1L)).thenReturn(Optional.of(p));
-        org.mockito.Mockito.lenient()
-                .when(prestations.findForModification(1L))
-                .thenReturn(Optional.of(p));
-        org.mockito.Mockito.lenient()
-                .when(prestations.findForModification(1L))
-                .thenReturn(Optional.of(p));
+        Mockito.lenient().when(prestations.findForModification(1L)).thenReturn(Optional.of(p));
+        Mockito.lenient().when(prestations.findForModification(1L)).thenReturn(Optional.of(p));
         echo(prestations);
         var r = service.annuler(1L, EMAIL);
         assertEquals(StatutPrestation.ANNULEE, r.getStatut());
@@ -67,12 +66,8 @@ class PrestationServiceExerciceTest {
         var p = prestation();
         p.setPrestataire(id(new Prestataire(), 99));
         when(prestations.findById(1L)).thenReturn(Optional.of(p));
-        org.mockito.Mockito.lenient()
-                .when(prestations.findForModification(1L))
-                .thenReturn(Optional.of(p));
-        org.mockito.Mockito.lenient()
-                .when(prestations.findForModification(1L))
-                .thenReturn(Optional.of(p));
+        Mockito.lenient().when(prestations.findForModification(1L)).thenReturn(Optional.of(p));
+        Mockito.lenient().when(prestations.findForModification(1L)).thenReturn(Optional.of(p));
         assertThrows(AccesInterditException.class, () -> service.refuser(1L, EMAIL));
         sansEcriture(prestations);
     }
@@ -87,12 +82,8 @@ class PrestationServiceExerciceTest {
         p.setStatut(StatutPrestation.ACCEPTEE);
         p.setDateHeure(LocalDateTime.now().minusHours(1));
         when(prestations.findById(1L)).thenReturn(Optional.of(p));
-        org.mockito.Mockito.lenient()
-                .when(prestations.findForModification(1L))
-                .thenReturn(Optional.of(p));
-        org.mockito.Mockito.lenient()
-                .when(prestations.findForModification(1L))
-                .thenReturn(Optional.of(p));
+        Mockito.lenient().when(prestations.findForModification(1L)).thenReturn(Optional.of(p));
+        Mockito.lenient().when(prestations.findForModification(1L)).thenReturn(Optional.of(p));
         assertThrows(IllegalArgumentException.class, () -> service.cloturer(1L, "  ", EMAIL));
         sansEcriture(prestations);
     }
@@ -107,12 +98,8 @@ class PrestationServiceExerciceTest {
         p.setStatut(StatutPrestation.ACCEPTEE);
         p.setDateHeure(LocalDateTime.now().minusHours(1));
         when(prestations.findById(1L)).thenReturn(Optional.of(p));
-        org.mockito.Mockito.lenient()
-                .when(prestations.findForModification(1L))
-                .thenReturn(Optional.of(p));
-        org.mockito.Mockito.lenient()
-                .when(prestations.findForModification(1L))
-                .thenReturn(Optional.of(p));
+        Mockito.lenient().when(prestations.findForModification(1L)).thenReturn(Optional.of(p));
+        Mockito.lenient().when(prestations.findForModification(1L)).thenReturn(Optional.of(p));
         echo(prestations);
         var r = service.cloturer(1L, "Passage fictif effectué", EMAIL);
         assertEquals(StatutPrestation.REALISEE, r.getStatut());
@@ -133,12 +120,8 @@ class PrestationServiceExerciceTest {
         p.setPrestataire(a);
         p.setStatut(StatutPrestation.REALISEE);
         when(prestations.findById(1L)).thenReturn(Optional.of(p));
-        org.mockito.Mockito.lenient()
-                .when(prestations.findForModification(1L))
-                .thenReturn(Optional.of(p));
-        org.mockito.Mockito.lenient()
-                .when(prestations.findForModification(1L))
-                .thenReturn(Optional.of(p));
+        Mockito.lenient().when(prestations.findForModification(1L)).thenReturn(Optional.of(p));
+        Mockito.lenient().when(prestations.findForModification(1L)).thenReturn(Optional.of(p));
         assertThrows(ConflitMetierException.class, () -> service.accepter(1L, EMAIL));
         sansEcriture(prestations);
     }
@@ -151,9 +134,7 @@ class PrestationServiceExerciceTest {
         var a = prestataire();
         a.setProfession(profession);
         when(prestataires.findById(10L)).thenReturn(Optional.of(a));
-        org.mockito.Mockito.lenient()
-                .when(prestataires.findForModification(10L))
-                .thenReturn(Optional.of(a));
+        Mockito.lenient().when(prestataires.findForModification(10L)).thenReturn(Optional.of(a));
         var s = soin();
         s.setProfessions(Set.of(profession));
         s.setPrescriptionRequise(true);

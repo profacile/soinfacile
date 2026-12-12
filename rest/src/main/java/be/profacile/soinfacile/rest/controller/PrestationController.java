@@ -1,7 +1,9 @@
 package be.profacile.soinfacile.rest.controller;
 
 import be.profacile.soinfacile.domain.service.PrestationService;
+import be.profacile.soinfacile.rest.dto.request.CloturePrestationRequest;
 import be.profacile.soinfacile.rest.dto.request.CreationPrestationRequest;
+import be.profacile.soinfacile.rest.dto.response.CloturePrestationResponse;
 import be.profacile.soinfacile.rest.dto.response.PrestationResponse;
 import be.profacile.soinfacile.rest.mapper.PrescriptionMapper;
 import be.profacile.soinfacile.rest.mapper.PrestationMapper;
@@ -9,6 +11,7 @@ import be.profacile.soinfacile.rest.mapper.PrestationMapper;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 
+import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -70,5 +73,22 @@ public class PrestationController {
                                 prescription,
                                 principal.getName()));
         return ResponseEntity.created(URI.create("/api/mes-prestations")).body(response);
+    }
+
+    @PostMapping("/prestations/{id}/annulation")
+    public PrestationResponse annuler(@PathVariable @Positive Long id, Principal principal) {
+        return mapper.toResponse(service.annuler(id, principal.getName()));
+    }
+
+    @PostMapping("/prestations/{id}/cloture")
+    public ResponseEntity<CloturePrestationResponse> cloturer(
+            @PathVariable @Positive Long id,
+            @Valid @RequestBody CloturePrestationRequest request,
+            Principal principal) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(
+                        mapper.toClotureResponse(
+                                service.cloturer(id, request.notePassage(), principal.getName())));
     }
 }

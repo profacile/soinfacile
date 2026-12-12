@@ -10,16 +10,20 @@ import be.profacile.soinfacile.domain.repository.DisponibiliteRepository;
 import be.profacile.soinfacile.domain.repository.PrestataireRepository;
 import be.profacile.soinfacile.domain.repository.PrestationRepository;
 import be.profacile.soinfacile.domain.service.DisponibiliteService;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 /** Service transactionnel des cas d’utilisation UML. */
 @Service
 @Transactional(readOnly = true)
 public class DisponibiliteServiceImpl implements DisponibiliteService {
+    private final Clock horloge;
     private final DisponibiliteRepository disponibilites;
     private final PrestataireRepository prestataires;
     private final PrestationRepository prestations;
@@ -27,10 +31,12 @@ public class DisponibiliteServiceImpl implements DisponibiliteService {
     public DisponibiliteServiceImpl(
             DisponibiliteRepository disponibilites,
             PrestataireRepository prestataires,
-            PrestationRepository prestations) {
+            PrestationRepository prestations,
+            Clock horloge) {
         this.disponibilites = disponibilites;
         this.prestataires = prestataires;
         this.prestations = prestations;
+        this.horloge = horloge;
     }
 
     // UML : UC disponibilités / activité de validation des créneaux.
@@ -46,7 +52,7 @@ public class DisponibiliteServiceImpl implements DisponibiliteService {
         a = reference(prestataires.findForModification(a.getId()));
         for (Prestation p :
                 prestations.findByPrestataireIdAndStatutAndDateHeureGreaterThanEqual(
-                        a.getId(), StatutPrestation.ACCEPTEE, LocalDateTime.now()))
+                        a.getId(), StatutPrestation.ACCEPTEE, LocalDateTime.now(horloge)))
             etat(ReglesPlanning.couvre(plages, p), "Une visite acceptée perdrait sa plage");
         List<Disponibilite> nouvelles = new ArrayList<>();
         for (Disponibilite saisie : plages) {

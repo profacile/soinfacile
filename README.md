@@ -2,7 +2,7 @@
 
 Backend pédagogique Java 25, Spring Boot et Maven Wrapper. Entités JPA, repositories, interfaces de services et implémentations transactionnelles sont corrigés. Les DTO et mappers HTTP sont dans `rest`, les services dans `domain`.
 
-Lire [le guide services, routes et tests du sprint 3](docs/services-sprint-3.md) pour les règles métier, les contrôleurs restants, les prérequis et les limites. [Analyse JPA et UML du sprint 2](docs/sprint-2.md).
+Lire [le guide services, routes et tests du sprint 3](docs/services-sprint-3.md) pour les règles métier, les routes, les prérequis et les limites. [Analyse JPA et UML du sprint 2](docs/sprint-2.md).
 
 ```text
 domain/model             entités et énumérations JPA
@@ -12,7 +12,7 @@ domain/service/impl      services transactionnels complets
 rest/dto/request         entrées HTTP validées
 rest/dto/response        sorties explicites sans entités JPA
 rest/mapper              conversions DTO / entité
-rest/controller          contrôleurs métier à compléter
+rest/controller          contrôleurs métier raccordés aux services
 bootstrap                démarrage HTTP, JWT et adaptateurs techniques
 ```
 
@@ -30,10 +30,8 @@ Tous les tests du socle et des services sont exécutés par défaut. Les anciens
 
 Les référentiels, la recherche, la validation des prestataires, le planning, les disponibilités et les demandes/décisions HTTP sont raccordés aux services. Voir [routes, exemples et tests](docs/PFD-89-api.md).
 
-## Continuer le sprint
+## API complète et démonstration locale
 
-Brancher les contrôleurs restants sur les interfaces de services et les mappers, puis ajouter leur recette HTTP. Ne pas injecter les repositories dans un contrôleur ou un mapper. Les règles et transitions sont déjà vérifiées dans les services. Le [guide](docs/services-sprint-3.md) donne les signatures et routes attendues.
+Les routes compte/profil, zones, annulation, clôture et métadonnées privées de prescription complètent les contrôleurs de Loïc. Voir [le guide local et les trois comptes](docs/api-rest-local.md) et [la recette HTTP](docs/api-rest-local.http).
 
-Pour lancer le serveur hors des tests, configurer un émetteur JWT réel (`JWT_ISSUER_URI`) et la base selon le guide. Les tests autonomes ne nécessitent aucune donnée ou clé réelle. La recette de déploiement et les intégrations externes restent distinctes des tests H2.
-
-Branche de correction PFD-89 : `feature-profacile-PFD-89`, PR vers `develop` à relire avant fusion.
+Le profil `local` utilise H2 en mémoire, trois comptes fictifs et des JWT temporaires. Hors de ce profil, fournir un émetteur réel via `JWT_ISSUER_URI` et configurer la base : aucun login ni compte de démonstration n'est exposé.

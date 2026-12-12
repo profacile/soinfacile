@@ -12,13 +12,11 @@ Le mapper copie uniquement les champs de saisie autorisés. Les identifiants de 
 
 ## Livraison PFD-88 / PFD-89
 
-Les routes des référentiels, de recherche/validation des prestataires, du planning, des disponibilités, de création/liste des demandes et d’acceptation/refus sont désormais livrées sur cette branche. Voir [le contrat actualisé](PFD-89-api.md) pour le périmètre précis, les DTO enrichis de Loïc et les tests. Les autres contrôleurs ci-dessous restent à réaliser.
+Les routes des référentiels, de recherche/validation des prestataires, du planning, des disponibilités, de création/liste des demandes et d’acceptation/refus sont désormais livrées sur cette branche. Voir [le contrat actualisé](PFD-89-api.md) pour le périmètre précis, les DTO enrichis de Loïc et les tests. Les autres contrôleurs sont maintenant livrés également, avec un [login local et une recette privée](api-rest-local.md).
 
 ## Travail livré et travail à faire
 
-Tous les contrats actuels de services sont implémentés. Les contrôleurs déjà présents sont conservés. Les dépendances HTTP/validation, la traduction des exceptions en 400/403/404/409 et le resource server JWT sont câblés. Le travail de développement restant du sprint consiste à brancher les **contrôleurs métier manquants**, puis écrire leurs tests HTTP avec succès, validation, absence de jeton, mauvais acteur et transitions interdites. Aucun contrôleur factice ne renvoie un succès artificiel.
-
-Les routes ci-dessous sont le contrat proposé pour les contrôleurs **à écrire** ; elles ne sont pas toutes disponibles dès maintenant.
+Les services et tous les contrôleurs du contrat ci-dessous sont raccordés. Les tests traversent validation, rôles, persistance, transitions et confidentialité. Le login de démonstration existe uniquement sous le profil `local` ; le déploiement avec une base et un émetteur externes reste à préparer séparément.
 
 | Route | Service appelé | Acteur / réponse |
 |---|---|---|

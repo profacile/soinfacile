@@ -1,6 +1,7 @@
 package be.profacile.soinfacile.rest.error;
 
 import be.profacile.soinfacile.domain.exception.AccesInterditException;
+import be.profacile.soinfacile.domain.exception.AuthentificationException;
 import be.profacile.soinfacile.domain.exception.ConflitMetierException;
 import be.profacile.soinfacile.domain.exception.RessourceIntrouvableException;
 
@@ -17,6 +18,11 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
+    @ExceptionHandler(AuthentificationException.class)
+    public ProblemDetail authentification(AuthentificationException e) {
+        return problem(401, "Identifiants invalides");
+    }
+
     @ExceptionHandler(RessourceIntrouvableException.class)
     public ProblemDetail absent(RessourceIntrouvableException e) {
         return problem(404, e.getMessage());
@@ -39,8 +45,8 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler({
         MethodArgumentNotValidException.class,
-        MissingServletRequestParameterException.class,
         HandlerMethodValidationException.class,
+        MissingServletRequestParameterException.class,
         HttpMessageNotReadableException.class,
         MethodArgumentTypeMismatchException.class,
         IllegalArgumentException.class
