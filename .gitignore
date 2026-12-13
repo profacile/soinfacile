@@ -4,3 +4,7 @@
 .vscode/
 .env
 *.log
+
+http-client.private.env.json
+http-client.cookies
+.http-client/

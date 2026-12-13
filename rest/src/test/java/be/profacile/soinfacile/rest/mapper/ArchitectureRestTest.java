@@ -2,13 +2,19 @@ package be.profacile.soinfacile.rest.mapper;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import be.profacile.soinfacile.rest.controller.AuthentificationController;
+import be.profacile.soinfacile.rest.controller.CompteController;
 import be.profacile.soinfacile.rest.controller.DisponibiliteController;
+import be.profacile.soinfacile.rest.controller.PatientController;
 import be.profacile.soinfacile.rest.controller.PlanningController;
+import be.profacile.soinfacile.rest.controller.PrescriptionController;
 import be.profacile.soinfacile.rest.controller.PrestataireController;
 import be.profacile.soinfacile.rest.controller.PrestationController;
 import be.profacile.soinfacile.rest.controller.ProfessionController;
 import be.profacile.soinfacile.rest.controller.TypeSoinController;
 import be.profacile.soinfacile.rest.controller.ValidationPrestataireController;
+import be.profacile.soinfacile.rest.controller.ZoneInterventionController;
+import be.profacile.soinfacile.rest.dto.response.CloturePrestationResponse;
 import be.profacile.soinfacile.rest.dto.response.DisponibiliteResponse;
 import be.profacile.soinfacile.rest.dto.response.PatientResponse;
 import be.profacile.soinfacile.rest.dto.response.PrescriptionResponse;
@@ -30,6 +36,12 @@ class ArchitectureRestTest {
     void transportSansAccesDirectALaBase() throws Exception {
         for (Class<?> classe :
                 new Class<?>[] {
+                    AuthentificationController.class,
+                    CompteController.class,
+                    PatientController.class,
+                    PrescriptionController.class,
+                    ZoneInterventionController.class,
+                    AuthentificationMapper.class,
                     ProfessionController.class,
                     TypeSoinController.class,
                     PrestataireController.class,
@@ -65,6 +77,7 @@ class ArchitectureRestTest {
     void reponsesSansEntitesNiSecrets() {
         for (Class<?> dto :
                 new Class<?>[] {
+                    CloturePrestationResponse.class,
                     DisponibiliteResponse.class,
                     PatientResponse.class,
                     PrescriptionResponse.class,

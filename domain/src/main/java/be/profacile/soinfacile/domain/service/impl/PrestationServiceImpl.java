@@ -17,16 +17,20 @@ import be.profacile.soinfacile.domain.repository.ProfessionRepository;
 import be.profacile.soinfacile.domain.repository.TypeSoinRepository;
 import be.profacile.soinfacile.domain.repository.ZoneInterventionRepository;
 import be.profacile.soinfacile.domain.service.PrestationService;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 /** Service transactionnel des cas d’utilisation UML. */
 @Service
 @Transactional(readOnly = true)
 public class PrestationServiceImpl implements PrestationService {
+    private final Clock horloge;
     private final PrestationRepository prestations;
     private final PatientRepository patients;
     private final PrestataireRepository prestataires;
@@ -44,7 +48,8 @@ public class PrestationServiceImpl implements PrestationService {
             ProfessionRepository professions,
             DisponibiliteRepository disponibilites,
             ZoneInterventionRepository zones,
-            PrescriptionRepository prescriptions) {
+            PrescriptionRepository prescriptions,
+            Clock horloge) {
         this.prestations = prestations;
         this.patients = patients;
         this.prestataires = prestataires;
@@ -53,6 +58,7 @@ public class PrestationServiceImpl implements PrestationService {
         this.disponibilites = disponibilites;
         this.zones = zones;
         this.prescriptions = prescriptions;
+        this.horloge = horloge;
     }
 
     // UML : UC demande / activité éligibilité et prescription / état DEMANDEE.
@@ -70,7 +76,7 @@ public class PrestationServiceImpl implements PrestationService {
         exiger(
                 donnees != null
                         && donnees.getDateHeure() != null
-                        && donnees.getDateHeure().isAfter(LocalDateTime.now()),
+                        && donnees.getDateHeure().isAfter(LocalDateTime.now(horloge)),
                 "Rendez-vous futur requis");
         var a = reference(prestataires.findById(idValide(prestataireId)));
         var soin = reference(typesSoins.findById(idValide(typeSoinId)));
@@ -93,7 +99,7 @@ public class PrestationServiceImpl implements PrestationService {
             Prescription copie = new Prescription();
             copie.setNomFichier(prescription.getNomFichier().strip());
             copie.setCheminChiffre(prescription.getCheminChiffre());
-            copie.setDateAjout(LocalDateTime.now());
+            copie.setDateAjout(LocalDateTime.now(horloge));
             copie.setPrestation(p);
             p.setPrescription(copie);
         }
@@ -160,9 +166,9 @@ public class PrestationServiceImpl implements PrestationService {
         etat(
                 (p.getStatut() == StatutPrestation.DEMANDEE
                                 || p.getStatut() == StatutPrestation.ACCEPTEE)
-                        && p.getDateHeure().isAfter(LocalDateTime.now()),
+                        && p.getDateHeure().isAfter(LocalDateTime.now(horloge)),
                 "Annulation interdite");
-        p.setAnnulationTardive(p.getDateHeure().isBefore(LocalDateTime.now().plusHours(24)));
+        p.setAnnulationTardive(p.getDateHeure().isBefore(LocalDateTime.now(horloge).plusHours(24)));
         p.setStatut(StatutPrestation.ANNULEE);
         return prestations.saveAndFlush(p);
     }
@@ -179,7 +185,7 @@ public class PrestationServiceImpl implements PrestationService {
         verifierAffectation(p, a);
         etat(
                 p.getStatut() == StatutPrestation.ACCEPTEE
-                        && !p.getDateHeure().isAfter(LocalDateTime.now()),
+                        && !p.getDateHeure().isAfter(LocalDateTime.now(horloge)),
                 "Clôture interdite");
         String note = texte(notePassage, Integer.MAX_VALUE);
         p.setNotePassage(note);
@@ -194,7 +200,7 @@ public class PrestationServiceImpl implements PrestationService {
 
     private void verifierEligibilite(Prestation p, Prestataire a, boolean decision) {
         etat(a.getStatutCompte() == StatutCompte.VALIDE, "Prestataire non validé");
-        etat(p.getDateHeure().isAfter(LocalDateTime.now()), "Rendez-vous dans le passé");
+        etat(p.getDateHeure().isAfter(LocalDateTime.now(horloge)), "Rendez-vous dans le passé");
         var soin = p.getTypeSoin();
         etat(
                 a.getProfession() != null

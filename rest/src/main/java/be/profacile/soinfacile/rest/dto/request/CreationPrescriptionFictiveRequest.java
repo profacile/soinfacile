@@ -9,4 +9,9 @@ public record CreationPrescriptionFictiveRequest(
         @NotBlank @Size(max = 255) String nomFichier,
         @NotBlank @Pattern(regexp = "fictif:[a-zA-Z0-9_-]{1,120}")
                 String referenceStockageProtege
-) {}
+) {
+    @Override
+    public String toString() {
+        return "Données confidentielles";
+    }
+}

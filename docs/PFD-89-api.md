@@ -38,8 +38,8 @@ JDK 25, JAVA_HOME défini, Git et Maven Wrapper. À la racine du dépôt :
 
 `Pfd89ApiTest` traverse les contrôleurs, mappers, services et repositories avec H2 et des JWT réellement signés et décodés. Les clés sont exclusivement dans la configuration de test. Il couvre les succès et les refus 400/401/403/404/409, la persistance, les rôles, les transitions et la confidentialité. `ServicesParcoursTest` garde les vérifications concurrentes du planning.
 
-Pour une recette hors des tests, fournir un émetteur JWT réel via `JWT_ISSUER_URI`, des comptes fictifs existants en base et des jetons dont le subject est leur email. Cette PR ne crée pas de login local ni de comptes de démonstration automatiques. Le fichier `PFD-89-api.http` n'inclut ni jeton ni donnée médicale réelle.
+Pour une recette hors des tests, fournir un émetteur JWT réel via `JWT_ISSUER_URI`, des comptes fictifs existants en base et des jetons dont le subject est leur email. Un [profil local avec trois comptes fictifs](api-rest-local.md) est maintenant disponible pour cette recette. Le fichier `PFD-89-api.http` n'inclut ni jeton ni donnée médicale réelle.
 
 ## Suite des autres tâches
 
-Les contrôleurs profil/compte, zones, annulation/clôture et métadonnées de prescription restent hors du périmètre PFD-88/PFD-89 ; leurs services et mappers existent dans `develop`. La prescription utilisée pour créer une demande est une métadonnée fictive `fictif:...`, sans transfert de document réel.
+Les contrôleurs profil/compte, zones, annulation/clôture et métadonnées de prescription complètent désormais PFD-88/PFD-89 ; voir le guide local pour leurs tests. La prescription utilisée pour créer une demande est une métadonnée fictive `fictif:...`, sans transfert de document réel.

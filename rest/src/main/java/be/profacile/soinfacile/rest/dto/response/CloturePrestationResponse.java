@@ -7,4 +7,9 @@ public record CloturePrestationResponse(
         Long id,
         StatutPrestation statut,
         String notePassage
-) {}
+) {
+    @Override
+    public String toString() {
+        return "CloturePrestationResponse[confidentiel]";
+    }
+}
