@@ -35,3 +35,7 @@ Les référentiels, la recherche, la validation des prestataires, le planning, l
 Les routes compte/profil, zones, annulation, clôture et métadonnées privées de prescription complètent les contrôleurs de Loïc. Voir [le guide local et les trois comptes](docs/api-rest-local.md) et [la recette HTTP](docs/api-rest-local.http).
 
 Le profil `local` utilise H2 en mémoire, trois comptes fictifs et des JWT temporaires. Hors de ce profil, fournir un émetteur réel via `JWT_ISSUER_URI` et configurer la base : aucun login ni compte de démonstration n'est exposé.
+
+## Préproduction et exploitation
+
+Voir [la configuration de production](docs/production.md) : PostgreSQL/Flyway, identité, secrets, santé, CORS, image et recette. Le mode local reste réservé aux données fictives.

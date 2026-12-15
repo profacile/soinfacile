@@ -1,3 +1,5 @@
+> Archive pédagogique : ce document conserve les consignes initiales du sprint 2. Les implémentations ont évolué depuis. Pour l'état du backend et les commandes actuelles, consulter le README et [le guide de production](production.md).
+
 # SoinFacile — Sprint 2 : modèle JPA et repositories
 
 Service de formations présenté sur profacile.be, avec backend séparé.
