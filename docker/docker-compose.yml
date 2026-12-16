@@ -1,0 +1,49 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: healthtracker-postgres
+    environment:
+      POSTGRES_DB: healthtracker
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - healthtracker-network
+
+  backend:
+    build:
+      context: ../backend
+      dockerfile: ../docker/Dockerfile.backend
+    container_name: healthtracker-backend
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/healthtracker
+    ports:
+      - "8080:8080"
+    depends_on:
+      - postgres
+    networks:
+      - healthtracker-network
+
+  frontend:
+    build:
+      context: ../frontend
+      dockerfile: ../docker/Dockerfile.frontend
+    container_name: healthtracker-frontend
+    ports:
+      - "4200:80"
+    depends_on:
+      - backend
+    networks:
+      - healthtracker-network
+
+volumes:
+  postgres_data:
+
+networks:
+  healthtracker-network:
+    driver: bridge
